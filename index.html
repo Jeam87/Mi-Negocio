@@ -228,7 +228,23 @@ img { max-width: 100%; }
 <div id="tab-costos" class="p-3"><div id="crear-menu" class="space-y-4">
 <div class="bg-white rounded-[28px] p-5 shadow-sm border-2 border-black"><h2 class="font-black">💰 Gastos Fijos <button type="button" class="mn-help" aria-label="Ayuda sobre gastos fijos" title="Registra los pagos habituales del negocio, como renta, luz e internet." onclick="alert('Gastos fijos: registra aquí pagos habituales como renta, luz, agua, internet o sueldos. Después podrás considerarlos al calcular tus costos.')">i</button></h2><div class="grid grid-cols-5 gap-2 mt-3"><input id="fijoNombre" placeholder="Renta" class="col-span-2 border-2 border-black p-3 rounded-xl font-bold text-[12px]"><input id="fijoMonto" type="number" placeholder="$3000" class="col-span-2 border-2 border-black p-3 rounded-xl font-black text-[12px]"><button onclick="addFijo()" class="bg-black text-white rounded-xl font-black">+</button></div><div id="listaFijos" class="mt-3 space-y-2"></div><div class="mt-3 bg-black text-white p-3 rounded-xl flex justify-between font-black"><span>Total Fijos/mes</span><span>$<span id="totalFijos">0</span></span></div><input id="lotesMes" type="number" value="30" class="w-full border-2 border-black p-2 rounded-xl font-black mt-2" oninput="setItem('lotesMes',this.value); renderFijos(); calc(); calc2();"></div>
 <div class="bg-white rounded-[28px] p-5 shadow-sm text-center"><button onclick="setCrear('base')" class="w-full bg-[#FFF8F0] border-2 border-black rounded-[20px] p-5 font-black">1. Crear BASE</button><button onclick="setCrear('producto')" class="w-full mt-3 bg-[#0F172A] text-white rounded-[20px] p-5 font-black">2. Producto + Categoría</button></div>
-<div class="bg-white rounded-[20px] p-4"><h3 class="font-black text-[14px] mb-2">Mis recetas</h3><div id="listaInv"></div></div>
+<div class="bg-white rounded-[20px] p-4 shadow-sm border border-gray-100">
+  <div class="flex items-center justify-between gap-2 mb-3">
+    <div><h3 class="font-black text-[15px]">Mi catálogo</h3><p class="text-[10px] text-gray-500">Productos, recetas y bases guardadas</p></div>
+    <span id="contadorCatalogoCrear" class="text-[10px] font-black bg-gray-100 text-gray-600 px-3 py-2 rounded-full">0 elementos</span>
+  </div>
+  <input id="buscarCatalogoCrear" type="search" placeholder="🔎 Buscar por nombre o categoría..." oninput="renderInventario()" class="w-full border border-gray-200 rounded-xl px-3 py-3 text-[13px] mb-3">
+  <div class="flex gap-2 mb-3">
+    <button id="filtroCatalogoTodos" onclick="filtrarTipoCatalogo('todos')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-black bg-black text-white">Todos</button>
+    <button id="filtroCatalogoProductos" onclick="filtrarTipoCatalogo('productos')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-black bg-gray-100 text-gray-600">Productos</button>
+    <button id="filtroCatalogoBases" onclick="filtrarTipoCatalogo('bases')" class="flex-1 px-2 py-2 rounded-xl text-[11px] font-black bg-gray-100 text-gray-600">Recetas / bases</button>
+  </div>
+  <label for="categoriaCatalogoCrear" class="block text-[10px] font-black text-gray-500 mb-1">FILTRAR POR CATEGORÍA</label>
+  <select id="categoriaCatalogoCrear" onchange="renderInventario()" class="w-full border border-gray-200 rounded-xl px-3 py-3 text-[13px] mb-2">
+    <option value="todas">Todas las categorías</option>
+  </select>
+  <div id="listaInv"></div>
+</div>
 </div>
 <div id="crear-base" class="hidden"><button onclick="cancelarEdicion()" class="mb-3 font-bold">← Volver</button><div class="bg-white rounded-[28px] p-4 shadow-sm"><h2 class="font-black">BASE</h2><input id="nombre" placeholder="Ej: Salsa" class="w-full border-2 border-black p-4 rounded-2xl font-bold mt-3"><div id="insumos" class="mt-4 space-y-3"></div><button onclick="addInsumo()" class="w-full mt-3 bg-orange-100 border-2 py-3 rounded-2xl font-black text-[12px]">+ Ingrediente</button><div class="mt-3 bg-amber-50 border-2 p-3 rounded-2xl"><div class="flex gap-2"><input id="rendCant" type="number" value="10" class="flex-1 border-2 border-black p-3 rounded-xl font-black" oninput="calc()"><select id="rendUni" class="border-2 border-black p-3 rounded-xl font-bold" onchange="calc()"><option>L</option><option>ml</option><option>kg</option><option>g</option><option>pza</option></select></div></div><div class="mt-3 p-4 bg-[#0F172A] text-white rounded-[16px]"><div class="flex justify-between"><span>Ingredientes</span><b>$<span id="c-ing">0.00</span></b></div><div class="flex justify-between text-amber-300 text-[12px]"><span>+ Fijos</span><b>$<span id="c-fijos">0.00</span></b></div><div class="font-black border-t border-white/20 mt-2 pt-2 flex justify-between"><span>Total costo</span><span>$<span id="costo">0.00</span></span></div><div class="flex justify-between mt-2 text-[#4FD1C5]"><span>Venta</span><span>$<span id="venta">0.00</span></span></div><div class="mt-3 flex gap-2 bg-white/10 p-2 rounded-xl"><input id="margen" type="number" value="50" class="w-16 text-black rounded-lg text-center font-black py-2" oninput="calc()"><input id="ventaManual" type="number" placeholder="$ final" class="flex-1 text-black rounded-lg px-2 py-2 font-black" oninput="calc()"></div></div><button onclick="guardarProd('recetario')" class="w-full mt-4 bg-black text-white py-4 rounded-2xl font-black">GUARDAR BASE</button></div></div>
 <div id="crear-producto" class="hidden"><button onclick="cancelarEdicion()" class="mb-3 font-bold">← Volver</button><div class="bg-white rounded-[28px] p-4"><h2 class="font-black">Producto</h2><input id="nombreProd" placeholder="Ej: Alitas" class="w-full border-2 border-black p-4 rounded-2xl font-bold mt-3"><textarea id="descripcionProd" placeholder="Descripción del producto (opcional)" class="w-full border-2 border-black p-3 rounded-2xl text-[12px] mt-2" rows="3"></textarea><div class="mt-3 bg-emerald-50 border-2 border-emerald-200 p-3 rounded-xl"><p class="text-[11px] font-black">🛍️ ¿Dónde se venderá este producto?</p><select id="destinoVentaProd" required class="w-full border-2 border-black p-3 rounded-xl mt-2 font-bold text-[12px]"><option value="">Selecciona dónde se venderá</option><option value="fisica">Solo tienda física</option><option value="online">Solo tienda en línea</option><option value="ambas">Ambas</option></select><p class="text-[10px] text-gray-600 mt-2">Puedes cambiar esta opción después. El inventario será compartido.</p></div><div class="mt-3 bg-blue-50 border-2 border-blue-200 p-3 rounded-xl"><p class="text-[11px] font-black">📂 Categoría</p><select id="prodCategoria" class="w-full border-2 border-black p-3 rounded-xl mt-2 font-bold text-[12px]"></select><div class="mt-2 flex gap-2"><input id="quickCat" placeholder="Nueva cat" class="flex-1 border-2 border-black p-2 rounded-xl text-[11px]"><button onclick="addCategoriaVentaDesdeProd()" class="bg-black text-white px-3 rounded-xl text-[11px] font-bold">Crear</button></div></div><div class="mt-3"><input type="file" id="fotoInput" accept="image/*" onchange="previewFoto(this)" class="w-full mt-2 text-[12px]"><div id="fotoPreview" class="mt-2 hidden"><img id="fotoImg" class="w-24 h-24 object-cover rounded-xl border-2 border-black"></div></div><div class="mt-4 bg-amber-50 border-2 p-3 rounded-2xl"><p class="text-[11px] font-black">Bases que lleva:</p><p class="text-[9px] text-gray-600 mt-1">Puedes usar solo una parte de una BASE. Ejemplo: 30 ml de Salsa.</p><div id="basesSel" class="mt-2 space-y-3"></div><button onclick="addBase()" class="w-full mt-2 bg-white border-2 py-2 rounded-xl font-bold text-[11px]">+ Base</button></div><div class="mt-3 p-4 bg-black text-white rounded-[16px]"><div class="flex justify-between"><span>Costo</span><b>$<span id="c-ing2">0.00</span></b></div><div class="flex justify-between font-black text-[16px] mt-1"><span>Venta</span><span class="text-[#4FD1C5]">$<span id="venta2">0.00</span></span></div><div class="mt-2 flex gap-2"><input id="margen2" type="number" value="100" class="w-14 text-black rounded-lg text-center font-black py-1" oninput="calc2()"><input id="ventaManual2" type="number" placeholder="$ final" class="ml-auto w-20 text-black rounded-lg px-2 py-1 font-black" oninput="calc2()"></div></div><button onclick="guardarProd('catalogo')" class="w-full mt-4 bg-black text-white py-4 rounded-2xl font-black">GUARDAR</button></div></div></div>
@@ -315,6 +331,7 @@ img { max-width: 100%; }
 <script>
 let carrito=[], fotoTemp='', logoTemp='', categoriaFiltro='todas', editId=null, currentUser=null, negocioId=null, ultimoTicket=null, ultimoCierre=null, clienteDeudaActual=null, gastoTipoSel='salida', presupuestoCobroId=null;
 let pedidoPendienteCobroId=null;
+let filtroTipoCatalogoCrear='todos';
 let ventasTurnosFechaVista=new Date(), ventasTurnosFechaSel=getFechaSoloLocal(), cobroEnProceso=false;
 function getFechaLocal(){ let now=new Date(); return now.toLocaleDateString('es-MX',{day:'2-digit',month:'2-digit',year:'numeric'})+', '+now.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}); }
 function getFechaSoloLocal(){ let now=new Date(); return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`; }
@@ -1180,8 +1197,79 @@ function editarProd(id){
  window.scrollTo(0,0);
 }
 function borrarProd(id){ if(!confirm('¿Borrar esta receta?')) return; let ps=getProd().filter(x=>String(x.id)!=String(id)); setItem('productosV2',ps); renderInventario(); renderVenta(); }
-function renderInventario(){ let ps=getProd(); let el=document.getElementById('listaInv'); if(!el) return; if(!ps.length){ el.innerHTML='<p class="text-center text-gray-400 py-6 text-[12px]">Sin recetas aún.</p>'; return; } el.innerHTML=ps.map(p=>{ let catNombre=getCategoriasVenta().find(c=>c.id==p.categoria)?.nombre||p.categoria||'General'; if(p.categoria=='base') catNombre='BASE'; let tipoBadge=p.esBase? '<span class="bg-orange-100 text-orange-700 text-[8px] px-2 py-0.5 rounded-full font-black">BASE</span>' : `<span class="bg-blue-100 text-blue-700 text-[8px] px-2 py-0.5 rounded-full font-black">${catNombre}</span>`; return `<div class="bg-white p-3 rounded-2xl flex gap-3 shadow-sm mt-3 border-2 ${p.esBase?'border-orange-100':'border-gray-100'} items-center"><div class="flex-1"><div class="flex gap-1 items-center mb-1">${tipoBadge}</div><b class="text-[13px]">${p.nombre}</b><br><span class="text-[11px] font-bold">Costo $${p.costo.toFixed(2)} → Venta $${p.venta.toFixed(2)}</span></div><div class="flex flex-col gap-1"><button onclick="editarProd('${p.id}')" class="bg-blue-500 text-white w-8 h-8 rounded-full text-[12px]">✏️</button><button onclick="borrarProd('${p.id}')" class="bg-red-100 text-red-500 w-8 h-8 rounded-full font-black">X</button></div></div>`; }).join(''); }
-
+function filtrarTipoCatalogo(tipo){
+ filtroTipoCatalogoCrear=['todos','productos','bases'].includes(tipo)?tipo:'todos';
+ renderInventario();
+}
+function renderInventario(){
+ const todos=Array.isArray(getProd())?getProd():[];
+ const el=document.getElementById('listaInv');
+ if(!el)return;
+ const buscar=document.getElementById('buscarCatalogoCrear');
+ const select=document.getElementById('categoriaCatalogoCrear');
+ const contador=document.getElementById('contadorCatalogoCrear');
+ const texto=String(buscar?.value||'').trim().toLocaleLowerCase('es-MX');
+ const categoria=String(select?.value||'todas');
+ const cats=getCategoriasVenta();
+ if(select){
+   const valorActual=select.value||'todas';
+   const opciones='<option value="todas">Todas las categorías</option>'+cats
+     .filter(c=>String(c.id)!=='todas')
+     .map(c=>'<option value="'+escaparCategoriaVenta(c.id)+'">'+escaparCategoriaVenta(c.nombre||'Sin nombre')+'</option>').join('');
+   if(select.innerHTML!==opciones)select.innerHTML=opciones;
+   select.value=[...select.options].some(o=>o.value===valorActual)?valorActual:'todas';
+ }
+ const catActual=String(select?.value||'todas');
+ const catPorId=new Map(cats.map(c=>[String(c.id),String(c.nombre||'')]));
+ const filtrados=todos.filter(p=>{
+   const esBase=!!p.esBase;
+   if(filtroTipoCatalogoCrear==='productos'&&esBase)return false;
+   if(filtroTipoCatalogoCrear==='bases'&&!esBase)return false;
+   if(catActual!=='todas'&&String(p.categoria||'')!==catActual)return false;
+   const nombre=String(p.nombre||'');
+   const descripcion=String(p.descripcion||'');
+   const nombreCat=catPorId.get(String(p.categoria||''))||String(p.categoria||'General');
+   const contenido=(nombre+' '+descripcion+' '+nombreCat+(esBase?' base receta':' producto')).toLocaleLowerCase('es-MX');
+   return !texto||contenido.includes(texto);
+ }).sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es',{sensitivity:'base'}));
+ if(contador)contador.textContent=filtrados.length+' de '+todos.length+' elementos';
+ const botones=[['todos','filtroCatalogoTodos'],['productos','filtroCatalogoProductos'],['bases','filtroCatalogoBases']];
+ botones.forEach(([tipo,id])=>{
+   const b=document.getElementById(id);if(!b)return;
+   const activo=filtroTipoCatalogoCrear===tipo;
+   b.className='flex-1 px-2 py-2 rounded-xl text-[11px] font-black '+(activo?'bg-black text-white':'bg-gray-100 text-gray-600');
+ });
+ if(!todos.length){
+   el.innerHTML='<p class="text-center text-gray-400 py-7 text-[12px]">Todavía no hay productos ni recetas guardadas. Usa los botones de arriba para crear el primero.</p>';
+   return;
+ }
+ if(!filtrados.length){
+   el.innerHTML='<div class="text-center py-7 px-3"><p class="font-bold text-gray-500 text-[12px]">No encontramos elementos con esos filtros.</p><button onclick="document.getElementById(\'buscarCatalogoCrear\').value=\'\';document.getElementById(\'categoriaCatalogoCrear\').value=\'todas\';filtrarTipoCatalogo(\'todos\')" class="mt-3 text-[11px] font-black text-blue-700 underline">Limpiar búsqueda y filtros</button></div>';
+   return;
+ }
+ el.innerHTML=filtrados.map(p=>{
+   const id=escaparCategoriaVenta(p.id);
+   const nombre=escaparCategoriaVenta(p.nombre||'Sin nombre');
+   const catNombre=String(p.categoria)==='base'?'BASE':(catPorId.get(String(p.categoria||''))||String(p.categoria||'General'));
+   const categoriaEsc=escaparCategoriaVenta(catNombre);
+   const esBase=!!p.esBase;
+   const costo=Number(p.costo)||0;
+   const venta=Number(p.venta)||0;
+   const foto=typeof p.foto==='string'?p.foto.trim():'';
+   const imagen=foto
+     ?'<img src="'+escaparCategoriaVenta(foto)+'" alt="" loading="lazy" class="w-16 h-16 rounded-xl object-cover bg-gray-100" onerror="this.style.display=\'none\'">'
+     :'<div class="w-16 h-16 rounded-xl bg-gray-100 flex items-center justify-center text-2xl">'+(esBase?'🧾':'📦')+'</div>';
+   return '<div class="bg-white p-3 rounded-2xl flex gap-3 shadow-sm mt-3 border '+(esBase?'border-orange-100':'border-gray-100')+' items-center">'+
+     imagen+
+     '<div class="flex-1 min-w-0">'+
+       '<div class="flex flex-wrap gap-1 items-center mb-1"><span class="'+(esBase?'bg-orange-100 text-orange-700':'bg-blue-100 text-blue-700')+' text-[8px] px-2 py-1 rounded-full font-black">'+(esBase?'RECETA / BASE':'PRODUCTO')+'</span><span class="bg-gray-100 text-gray-600 text-[8px] px-2 py-1 rounded-full font-bold">'+categoriaEsc+'</span></div>'+
+       '<b class="block text-[13px] break-words">'+nombre+'</b>'+
+       '<span class="block text-[10px] text-gray-600 font-bold mt-1">Costo $'+costo.toFixed(2)+' · Venta $'+venta.toFixed(2)+'</span>'+
+     '</div>'+
+     '<div class="flex flex-col gap-2 shrink-0"><button type="button" onclick="editarProd(\''+id+'\')" aria-label="Editar '+nombre+'" class="bg-blue-500 text-white w-9 h-9 rounded-full text-[12px]">✏️</button><button type="button" onclick="borrarProd(\''+id+'\')" aria-label="Borrar '+nombre+'" class="bg-red-100 text-red-500 w-9 h-9 rounded-full font-black">×</button></div>'+
+   '</div>';
+ }).join('');
+}
 function renderVenta(){
  const todos=getProd().filter(p=>!p.esBase&&productoEnTiendaFisica(p)),cats=getCategoriasVenta();
  let ps=todos;
