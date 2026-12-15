@@ -582,6 +582,14 @@ button{cursor:pointer}
       </div>
 
       <div class="field">
+        <label>Colonia *</label>
+        <select id="customer-colony" onchange="actualizarCarrito()">
+          <option value="">Selecciona tu colonia</option>
+        </select>
+        <small id="delivery-price-note" style="display:block;color:#687386;margin-top:5px"></small>
+      </div>
+
+      <div class="field">
         <label>Referencia</label>
         <input id="customer-reference"
                type="text"
@@ -713,6 +721,7 @@ const sb =
 
 let productos = [];
 let categoriasTienda = [];
+let configuracionTienda = {tienda_activa:true, horarios:{}, tarifas_colonias:[]};
 let carrito = [];
 let productoActual = null;
 
@@ -976,6 +985,18 @@ async function cargarProductos(){
       resultado.error ||
       "No se pudieron cargar los productos."
     );
+  }
+
+  configuracionTienda = resultado.configuracion_tienda || {tienda_activa:true,horarios:{},tarifas_colonias:[]};
+  configurarTarifasTienda();
+  if(configuracionTienda.tienda_activa === false){
+    const aviso=document.createElement("div");
+    aviso.style.cssText="margin:14px;padding:14px;border-radius:12px;background:#fff2f0;color:#a3261d;font-weight:800;text-align:center";
+    aviso.textContent="La tienda está cerrada temporalmente. Vuelve a consultar más tarde.";
+    const lista=document.querySelector(".list");
+    if(lista) lista.parentNode.insertBefore(aviso,lista);
+    const boton=document.getElementById("place-order-btn");
+    if(boton){boton.disabled=true;boton.textContent="Tienda cerrada";}
   }
 
   // Las definiciones vienen del mismo registro en la nube que los productos.
@@ -1672,6 +1693,7 @@ function pintarCarrito(){
   document.getElementById("cart-total")
     .innerText =
     "$"+formatoPrecio(total);
+  actualizarResumenEnvio();
 
 }
 
@@ -1761,6 +1783,787 @@ function abrirCheckout(){
 }
 
 
+function configurarTarifasTienda(){
+  const select=document.getElementById("customer-colony");
+  if(!select)return;
+  const tarifas=Array.isArray(configuracionTienda.tarifas_colonias)?configuracionTienda.tarifas_colonias:[];
+  select.innerHTML='<option value="">Selecciona tu colonia</option>'+tarifas.filter(x=>x&&x.activa!==false).map(x=>'<option value="'+escapar(x.colonia)+'">'+escapar(x.colonia)+' · 
+
+  tipoEntrega =
+    tipo;
+
+  document.getElementById(
+    "delivery-home"
+  ).classList.toggle(
+    "active",
+    tipo === "domicilio"
+  );
+
+  document.getElementById(
+    "delivery-pickup"
+  ).classList.toggle(
+    "active",
+    tipo === "recoger"
+  );
+
+  document.getElementById(
+    "address-fields"
+  ).classList.toggle(
+    "hidden",
+    tipo !== "domicilio"
+  );
+  const colonia=document.getElementById("customer-colony");
+  if(colonia)colonia.required=tipo==="domicilio";
+  actualizarResumenEnvio();
+
+}
+
+
+function establecerFechaMinima(){
+
+  const campo =
+    document.getElementById(
+      "customer-date"
+    );
+
+  campo.min =
+    fechaHoy();
+
+  if(!campo.value){
+
+    campo.value =
+      fechaHoy();
+
+  }
+
+}
+
+
+/* =========================================================
+   CREAR PEDIDO
+   ========================================================= */
+
+async function crearPedido(){
+
+  if(!carrito.length){
+
+    alert(
+      "El carrito está vacío."
+    );
+
+    return;
+
+  }
+
+  const nombre =
+    document.getElementById(
+      "customer-name"
+    ).value.trim();
+
+  const telefono =
+    document.getElementById(
+      "customer-phone"
+    ).value.trim();
+
+  const email =
+    document.getElementById(
+      "customer-email"
+    ).value.trim();
+
+  const direccion =
+    document.getElementById(
+      "customer-address"
+    ).value.trim();
+  const colonia =
+    document.getElementById("customer-colony")?.value || "";
+
+  const referencia =
+    document.getElementById(
+      "customer-reference"
+    ).value.trim();
+
+  const fecha =
+    document.getElementById(
+      "customer-date"
+    ).value;
+
+  const hora =
+    document.getElementById(
+      "customer-time"
+    ).value || null;
+
+  const comentarios =
+    document.getElementById(
+      "customer-comments"
+    ).value.trim();
+
+  const metodo =
+    document.querySelector(
+      'input[name="payment"]:checked'
+    )?.value ||
+    "stripe";
+
+
+  if(!nombre){
+
+    alert(
+      "Escribe tu nombre."
+    );
+
+    return;
+
+  }
+
+  if(!telefono){
+
+    alert(
+      "Escribe tu teléfono."
+    );
+
+    return;
+
+  }
+
+  if(!email){
+
+    alert(
+      "Escribe tu correo electrónico."
+    );
+
+    return;
+
+  }
+
+  if(tipoEntrega === "domicilio" && (configuracionTienda.tarifas_colonias||[]).length && !colonia){
+    alert("Selecciona tu colonia para calcular el envío.");
+    return;
+  }
+
+  if(
+    tipoEntrega === "domicilio" &&
+    !direccion
+  ){
+
+    alert(
+      "Escribe la dirección de entrega."
+    );
+
+    return;
+
+  }
+
+  if(!fecha){
+
+    alert(
+      "Selecciona la fecha que necesitas el pedido."
+    );
+
+    return;
+
+  }
+
+  if(fecha < fechaHoy()){
+
+    alert(
+      "La fecha no puede ser anterior a hoy."
+    );
+
+    return;
+
+  }
+
+  const boton =
+    document.getElementById(
+      "place-order-btn"
+    );
+
+  boton.disabled =
+    true;
+
+  boton.innerText =
+    "Procesando pedido...";
+
+  try{
+
+    const items =
+      carrito.map(item => ({
+
+        product_id:
+          String(item.id),
+
+        nombre:
+          item.nombre,
+
+        precio:
+          Number(item.precio || 0),
+
+        cantidad:
+          Number(item.qty || 0)
+
+      }));
+
+    const respuesta =
+      await fetch(
+        "https://mi-negocio-mauve.vercel.app/api/crear-pedido-tienda",
+        {
+          method:"POST",
+
+          headers:{
+            "Content-Type":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify({
+
+              negocio_id:
+                tiendaId,
+
+              items,
+
+              cliente:{
+                nombre,
+                telefono,
+                email
+              },
+
+              entrega:{
+                tipo:
+                  tipoEntrega,
+
+                colonia:
+                  colonia,
+
+                direccion:
+                  direccion,
+
+                referencia:
+                  referencia,
+
+                fecha:
+                  fecha,
+
+                hora:
+                  hora
+              },
+
+              comentarios,
+
+              metodo_pago:
+                metodo
+
+            })
+        }
+      );
+
+    const texto =
+      await respuesta.text();
+
+    let data;
+
+    try{
+
+      data =
+        JSON.parse(texto);
+
+    }catch{
+
+      throw new Error(
+        "El servidor no devolvió una respuesta válida."
+      );
+
+    }
+
+    if(!respuesta.ok || !data.ok){
+
+      throw new Error(
+        data.msg ||
+        "No se pudo crear el pedido."
+      );
+
+    }
+
+
+    /*
+      STRIPE
+    */
+
+    if(
+      metodo === "stripe" &&
+      data.url
+    ){
+
+      /*
+       Guardamos información mínima para
+       mostrar el resultado cuando Stripe
+       nos devuelva a la tienda.
+      */
+
+      localStorage.setItem(
+        "ultimo_pedido_tienda",
+        JSON.stringify({
+          order_id:
+            data.order_id || "",
+          negocio_id:
+            tiendaId
+        })
+      );
+
+      window.location.href =
+        data.url;
+
+      return;
+
+    }
+
+
+    /*
+      EFECTIVO
+    */
+
+    if(
+      metodo === "efectivo"
+    ){
+
+      carrito = [];
+
+      actualizarCarrito();
+
+      cerrarModal(
+        "checkoutModal"
+      );
+
+      mostrarResultado(
+        "✅",
+        "Pedido recibido",
+        "Tu pedido quedó registrado. Puedes pagar en efectivo al recibirlo o recogerlo.",
+        data.order_id
+          ? "Pedido #"+data.order_id
+          : ""
+      );
+
+      return;
+
+    }
+
+
+    /*
+      RESPUESTA GENERAL
+    */
+
+    carrito = [];
+
+    actualizarCarrito();
+
+    cerrarModal(
+      "checkoutModal"
+    );
+
+    mostrarResultado(
+      "✅",
+      "Pedido recibido",
+      data.message ||
+      "Tu pedido fue registrado correctamente.",
+      data.order_id
+        ? "Pedido #"+data.order_id
+        : ""
+    );
+
+  }catch(error){
+
+    console.error(error);
+
+    alert(
+      error.message ||
+      "No se pudo procesar el pedido."
+    );
+
+  }finally{
+
+    boton.disabled =
+      false;
+
+    boton.innerText =
+      "Continuar";
+
+  }
+
+}
+
+
+/* =========================================================
+   REGRESO DE STRIPE
+   ========================================================= */
+
+async function procesarRegresoStripe(){
+
+  const params =
+    new URLSearchParams(
+      location.search
+    );
+
+  const pago =
+    params.get("pago");
+
+  const sessionId =
+    params.get("session_id");
+
+  if(
+    pago !== "ok" &&
+    !sessionId
+  ){
+
+    return;
+
+  }
+
+  if(!sessionId){
+
+    return;
+
+  }
+
+  try{
+
+    const r =
+      await fetch(
+        "https://mi-negocio-mauve.vercel.app/api/confirmar-pedido-tienda", 
+        {
+          method:"POST",
+
+          headers:{
+            "Content-Type":
+              "application/json"
+          },
+
+          body:
+            JSON.stringify({
+
+              session_id:
+                sessionId,
+
+              negocio_id:
+                tiendaId
+
+            })
+        }
+      );
+
+    const texto =
+      await r.text();
+
+    let data;
+
+    try{
+
+      data =
+        JSON.parse(texto);
+
+    }catch{
+
+      return;
+
+    }
+
+    if(data.ok){
+
+      carrito = [];
+
+      actualizarCarrito();
+
+      mostrarResultado(
+        "✅",
+        "¡Pago recibido!",
+        data.message ||
+        "Tu pedido fue confirmado correctamente.",
+        data.order_id
+          ? "Pedido #"+data.order_id
+          : ""
+      );
+
+    }else{
+
+      mostrarResultado(
+        "⏳",
+        "Pago pendiente",
+        data.message ||
+        "Tu pedido fue registrado, pero el pago todavía aparece pendiente.",
+        data.order_id
+          ? "Pedido #"+data.order_id
+          : ""
+      );
+
+    }
+
+    /*
+      Limpiamos únicamente los parámetros
+      de pago de la URL.
+    */
+
+    const nuevaUrl =
+      location.pathname+
+      "?id="+
+      encodeURIComponent(
+        tiendaId
+      );
+
+    history.replaceState(
+      {},
+      document.title,
+      nuevaUrl
+    );
+
+  }catch(error){
+
+    console.error(
+      "Error confirmando Stripe:",
+      error
+    );
+
+  }
+
+}
+
+
+/* =========================================================
+   WHATSAPP
+   ========================================================= */
+
+function contactarWhatsApp(){
+
+  const numero =
+    String(whatsapp || "")
+      .replace(/\D/g,"");
+
+  if(!numero){
+
+    alert(
+      "Esta tienda todavía no tiene un número de WhatsApp configurado."
+    );
+
+    return;
+
+  }
+
+  const mensaje =
+    `Hola ${nombreTienda}, tengo una pregunta sobre un producto.`;
+
+  window.open(
+    "https://wa.me/"+
+    numero+
+    "?text="+
+    encodeURIComponent(
+      mensaje
+    ),
+    "_blank"
+  );
+
+}
+
+
+function enviarCarritoWhatsApp(){
+
+  if(!carrito.length){
+
+    alert(
+      "Agrega algún producto primero."
+    );
+
+    return;
+
+  }
+
+  const numero =
+    String(whatsapp || "")
+      .replace(/\D/g,"");
+
+  if(!numero){
+
+    alert(
+      "Esta tienda todavía no tiene un número de WhatsApp configurado."
+    );
+
+    return;
+
+  }
+
+  let total = 0;
+
+  let mensaje =
+    `Hola ${nombreTienda}! Quiero consultar este pedido:%0A%0A`;
+
+  carrito.forEach(item => {
+
+    const subtotal =
+      Number(item.precio || 0) *
+      item.qty;
+
+    total +=
+      subtotal;
+
+    mensaje +=
+      `• ${item.nombre} x${item.qty} = $${formatoPrecio(subtotal)}%0A`;
+
+  });
+
+  mensaje +=
+    `%0ATotal aproximado: $${formatoPrecio(total)}`;
+
+  window.open(
+    "https://wa.me/"+
+    numero+
+    "?text="+
+    mensaje,
+    "_blank"
+  );
+
+}
+
+
+/* =========================================================
+   MODALES
+   ========================================================= */
+
+function abrirModal(id){
+
+  document.getElementById(id)
+    .classList.add(
+      "open"
+    );
+
+}
+
+
+function cerrarModal(id){
+
+  document.getElementById(id)
+    .classList.remove(
+      "open"
+    );
+
+}
+
+
+function abrirCarrito(){
+
+  pintarCarrito();
+
+  abrirModal(
+    "cartModal"
+  );
+
+}
+
+
+function mostrarResultado(
+  icono,
+  titulo,
+  mensaje,
+  pedido
+){
+
+  document.getElementById(
+    "result-icon"
+  ).innerText =
+    icono;
+
+  document.getElementById(
+    "result-title"
+  ).innerText =
+    titulo;
+
+  document.getElementById(
+    "result-message"
+  ).innerText =
+    mensaje;
+
+  document.getElementById(
+    "result-order"
+  ).innerText =
+    pedido || "";
+
+  abrirModal(
+    "resultModal"
+  );
+
+}
+
+
+function cerrarResultado(){
+
+  cerrarModal(
+    "resultModal"
+  );
+
+}
+
+
+/* =========================================================
+   CERRAR MODAL TOCANDO AFUERA
+   ========================================================= */
+
+document.querySelectorAll(".modal")
+.forEach(modal => {
+
+  modal.addEventListener(
+    "click",
+    function(e){
+
+      if(e.target === modal){
+
+        modal.classList.remove(
+          "open"
+        );
+
+      }
+
+    }
+  );
+
+});
+
+
+/* =========================================================
+   INICIAR
+   ========================================================= */
+
+actualizarCarrito();
+
+iniciar();
+
+</script>
+
+</body>
+   </html>
++formatoPrecio(x.envio||0)+'</option>').join('');
+  const note=document.getElementById("delivery-price-note");
+  if(note)note.textContent=tarifas.length?'El costo y los descuentos se calculan automáticamente según tu colonia y el consumo.':'Consulta el costo de envío al confirmar tu pedido.';
+}
+function totalProductosCarrito(){return carrito.reduce((s,p)=>s+Number(p.precio||0)*p.qty,0);}
+function calcularEnvioVisual(){
+  if(tipoEntrega!=="domicilio")return 0;
+  const select=document.getElementById("customer-colony");
+  const colonia=select?select.value:"";
+  const regla=(configuracionTienda.tarifas_colonias||[]).find(x=>String(x.colonia||"").toLowerCase()===colonia.toLowerCase()&&x.activa!==false);
+  if(!regla)return 0;
+  const sub=totalProductosCarrito(), envio=Math.max(0,Number(regla.envio)||0), minimo=Math.max(0,Number(regla.minimo)||0);
+  if(minimo&&sub<minimo)return envio;
+  const valor=Math.max(0,Number(regla.descuentoValor)||0),tipo=regla.descuentoTipo||"ninguno";
+  const desc=tipo==="gratis"?envio:tipo==="fijo"?Math.min(envio,valor):tipo==="porcentaje"?Math.min(envio,envio*Math.min(valor,100)/100):0;
+  return Math.max(0,envio-desc);
+}
+function actualizarResumenEnvio(){
+  const sub=totalProductosCarrito(), envio=calcularEnvioVisual();
+  const total=sub+envio;
+  const el=document.getElementById("cart-total");
+  if(el)el.innerText="$"+formatoPrecio(total)+(envio?" (incluye envío)":"");
+  const note=document.getElementById("delivery-price-note");
+  if(note&&tipoEntrega==="domicilio"){
+    const select=document.getElementById("customer-colony");
+    const regla=(configuracionTienda.tarifas_colonias||[]).find(x=>x.colonia===(select?.value||"")&&x.activa!==false);
+    note.textContent=regla?(regla.minimo&&sub<Number(regla.minimo)?"Compra mínima para descuento: $"+formatoPrecio(regla.minimo):"Envío estimado: $"+formatoPrecio(envio)):"Selecciona tu colonia para calcular el envío.";
+  }
+}
 function seleccionarEntrega(tipo){
 
   tipoEntrega =
