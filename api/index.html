@@ -581,13 +581,10 @@ button{cursor:pointer}
                placeholder="Calle, número, colonia">
       </div>
 
-      <div class="field">
-        <label>Colonia *</label>
-        <select id="customer-colony" onchange="actualizarCarrito()">
-          <option value="">Selecciona tu colonia</option>
-        </select>
-        <small id="delivery-price-note" style="display:block;color:#687386;margin-top:5px"></small>
-      </div>
+      <div class="field"><label>País *</label><select id="customer-country" onchange="cambiarPaisEnvio()"><option value="">Selecciona tu país</option></select></div>
+      <div class="field"><label>Estado *</label><select id="customer-state" onchange="cambiarEstadoEnvio()" disabled><option value="">Selecciona tu estado</option></select></div>
+      <div class="field"><label>Ciudad *</label><select id="customer-city" onchange="cambiarCiudadEnvio()" disabled><option value="">Selecciona tu ciudad</option></select></div>
+      <div class="field"><label>Colonia *</label><select id="customer-colony" onchange="actualizarCarrito()" disabled><option value="">Selecciona tu colonia</option></select><small id="delivery-price-note" style="display:block;color:#687386;margin-top:5px"></small></div>
 
       <div class="field">
         <label>Referencia</label>
@@ -1785,41 +1782,19 @@ function abrirCheckout(){
 }
 
 
-function configurarTarifasTienda(){
-  const select=document.getElementById("customer-colony");
-  if(!select)return;
-  const tarifas=Array.isArray(configuracionTienda.tarifas_colonias)?configuracionTienda.tarifas_colonias:[];
-  select.innerHTML='<option value="">Selecciona tu colonia</option>'+tarifas.filter(x=>x&&x.activa!==false).map(x=>'<option value="'+escapar(x.colonia)+'">'+escapar(x.colonia)+' · 
-
-  tipoEntrega =
-    tipo;
-
-  document.getElementById(
-    "delivery-home"
-  ).classList.toggle(
-    "active",
-    tipo === "domicilio"
-  );
-
-  document.getElementById(
-    "delivery-pickup"
-  ).classList.toggle(
-    "active",
-    tipo === "recoger"
-  );
-
-  document.getElementById(
-    "address-fields"
-  ).classList.toggle(
-    "hidden",
-    tipo !== "domicilio"
-  );
-  const colonia=document.getElementById("customer-colony");
-  if(colonia)colonia.required=tipo==="domicilio";
-  actualizarResumenEnvio();
-
-}
-
+function reglasEnvio(){return (configuracionTienda.tarifas_colonias||[]).filter(x=>x&&x.activa!==false);}
+function valoresUnicos(lista,campo,filtros){return [...new Set(lista.filter(x=>Object.keys(filtros||{}).every(k=>String(x[k]||"").toLowerCase()===String(filtros[k]||"").toLowerCase())).map(x=>String(x[campo]||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));}
+function llenarSelectEnvio(id,placeholder,valores){const el=document.getElementById(id);if(!el)return;el.innerHTML='<option value="">'+placeholder+'</option>'+valores.map(v=>'<option value="'+escapar(v)+'">'+escapar(v)+'</option>').join('');el.disabled=!valores.length;}
+function configurarTarifasTienda(){const paises=valoresUnicos(reglasEnvio(),"pais");llenarSelectEnvio("customer-country","Selecciona tu país",paises);llenarSelectEnvio("customer-state","Selecciona tu estado",[]);llenarSelectEnvio("customer-city","Selecciona tu ciudad",[]);llenarSelectEnvio("customer-colony","Selecciona tu colonia",[]);const note=document.getElementById("delivery-price-note");if(note)note.textContent=paises.length?"Selecciona país, estado, ciudad y colonia para calcular el envío.":"El negocio todavía no ha configurado zonas de envío a domicilio.";}
+function cambiarPaisEnvio(){const pais=document.getElementById("customer-country").value;llenarSelectEnvio("customer-state","Selecciona tu estado",valoresUnicos(reglasEnvio(),"estado",{pais}));llenarSelectEnvio("customer-city","Selecciona tu ciudad",[]);llenarSelectEnvio("customer-colony","Selecciona tu colonia",[]);actualizarResumenEnvio();}
+function cambiarEstadoEnvio(){const pais=document.getElementById("customer-country").value,estado=document.getElementById("customer-state").value;llenarSelectEnvio("customer-city","Selecciona tu ciudad",valoresUnicos(reglasEnvio(),"ciudad",{pais,estado}));llenarSelectEnvio("customer-colony","Selecciona tu colonia",[]);actualizarResumenEnvio();}
+function cambiarCiudadEnvio(){const pais=document.getElementById("customer-country").value,estado=document.getElementById("customer-state").value,ciudad=document.getElementById("customer-city").value;llenarSelectEnvio("customer-colony","Selecciona tu colonia",valoresUnicos(reglasEnvio(),"colonia",{pais,estado,ciudad}));actualizarResumenEnvio();}
+function zonaEnvioSeleccionada(){const pais=document.getElementById("customer-country")?.value||"",estado=document.getElementById("customer-state")?.value||"",ciudad=document.getElementById("customer-city")?.value||"",colonia=document.getElementById("customer-colony")?.value||"";return reglasEnvio().find(x=>x.pais===pais&&x.estado===estado&&x.ciudad===ciudad&&x.colonia===colonia)||null;}
+function descuentoEnvio(regla,subtotal){if(!regla)return {porcentaje:0,descuento:0,envio:0};const base=Math.max(0,Number(regla.envio)||0),rangos=Array.isArray(regla.descuentos)?regla.descuentos:[];let elegido={desde:0,porcentaje:0};rangos.forEach(t=>{if(Number(t.desde||0)<=subtotal&&Number(t.desde||0)>=Number(elegido.desde||0))elegido=t;});const pct=Math.max(0,Math.min(100,Number(elegido.porcentaje)||0)),descuento=base*pct/100;return {porcentaje:pct,descuento,envio:Math.max(0,base-descuento)};}
+function totalProductosCarrito(){return carrito.reduce((s,p)=>s+Number(p.precio||0)*p.qty,0);}
+function calcularEnvioVisual(){if(tipoEntrega!=="domicilio")return 0;return descuentoEnvio(zonaEnvioSeleccionada(),totalProductosCarrito()).envio;}
+function actualizarResumenEnvio(){const sub=totalProductosCarrito(),regla=tipoEntrega==="domicilio"?zonaEnvioSeleccionada():null,calc=descuentoEnvio(regla,sub),envio=tipoEntrega==="domicilio"?calc.envio:0,total=sub+envio;const el=document.getElementById("cart-total");if(el)el.innerText="$"+formatoPrecio(total)+(regla?" (incluye envío)":"");const checkoutTotal=document.getElementById("checkout-total-value");if(checkoutTotal)checkoutTotal.innerText="$"+formatoPrecio(total)+(regla?" · envío incluido":"");const note=document.getElementById("delivery-price-note");if(note&&tipoEntrega==="domicilio")note.textContent=regla?"Envío: $"+formatoPrecio(regla.envio)+" · descuento "+calc.porcentaje+"% · pagas $"+formatoPrecio(calc.envio):"Selecciona país, estado, ciudad y colonia para calcular el envío.";}
+function seleccionarEntrega(tipo){tipoEntrega=tipo;document.getElementById("delivery-home").classList.toggle("active",tipo==="domicilio");document.getElementById("delivery-pickup").classList.toggle("active",tipo==="recoger");document.getElementById("address-fields").classList.toggle("hidden",tipo!=="domicilio");const ids=["customer-country","customer-state","customer-city","customer-colony"];ids.forEach(id=>{const el=document.getElementById(id);if(el)el.required=tipo==="domicilio";});actualizarResumenEnvio();}
 
 function establecerFechaMinima(){
 
@@ -1876,8 +1851,10 @@ async function crearPedido(){
     document.getElementById(
       "customer-address"
     ).value.trim();
-  const colonia =
-    document.getElementById("customer-colony")?.value || "";
+  const pais=document.getElementById("customer-country")?.value||"";
+  const estado=document.getElementById("customer-state")?.value||"";
+  const ciudad=document.getElementById("customer-city")?.value||"";
+  const colonia=document.getElementById("customer-colony")?.value||"";
 
   const referencia =
     document.getElementById(
@@ -1936,10 +1913,7 @@ async function crearPedido(){
 
   }
 
-  if(tipoEntrega === "domicilio" && (configuracionTienda.tarifas_colonias||[]).length && !colonia){
-    alert("Selecciona tu colonia para calcular el envío.");
-    return;
-  }
+  if(tipoEntrega==="domicilio"&&reglasEnvio().length&&(!pais||!estado||!ciudad||!colonia)){alert("Selecciona país, estado, ciudad y colonia para calcular el envío.");return;}
 
   if(
     tipoEntrega === "domicilio" &&
