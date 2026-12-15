@@ -210,31 +210,54 @@ def crear_pedido(d):
 
     envio=0.0
     descuento_envio=0.0
+    pais=str(d.get("pais") or entrega.get("pais") or "").strip()
+    estado=str(d.get("estado") or entrega.get("estado") or "").strip()
+    ciudad=str(d.get("ciudad") or entrega.get("ciudad") or "").strip()
     colonia=str(d.get("colonia") or entrega.get("colonia") or "").strip()
+    porcentaje_descuento=0.0
     if tipo=="domicilio":
         tarifas=raw_config.get("tarifasColonias") or []
         if tarifas:
-            regla=next((x for x in tarifas if isinstance(x,dict) and str(x.get("colonia","")).strip().casefold()==colonia.casefold() and x.get("activa",True) is not False),None)
+            if pais and estado and ciudad and colonia:
+                regla=next((x for x in tarifas if isinstance(x,dict)
+                    and str(x.get("pais","")).strip().casefold()==pais.casefold()
+                    and str(x.get("estado","")).strip().casefold()==estado.casefold()
+                    and str(x.get("ciudad","")).strip().casefold()==ciudad.casefold()
+                    and str(x.get("colonia","")).strip().casefold()==colonia.casefold()
+                    and x.get("activa",True) is not False),None)
+            else:
+                # Compatibilidad temporal con tarifas antiguas mientras el administrador las reclasifica.
+                candidatas=[x for x in tarifas if isinstance(x,dict) and not x.get("pais") and
+                    str(x.get("colonia","")).strip().casefold()==colonia.casefold() and x.get("activa",True) is not False]
+                regla=candidatas[0] if len(candidatas)==1 else None
             if not regla:
-                raise RuntimeError("Selecciona una colonia con servicio de entrega.")
+                raise RuntimeError("Selecciona una zona de entrega válida: país, estado, ciudad y colonia.")
             try: envio=max(0.0,float(regla.get("envio",0) or 0))
             except Exception: envio=0.0
-            try: minimo=max(0.0,float(regla.get("minimo",0) or 0))
-            except Exception: minimo=0.0
-            if minimo and subtotal < minimo:
-                raise RuntimeError("El pedido mínimo para esta colonia es de $%.2f." % minimo)
-            tipo_desc=str(regla.get("descuentoTipo","ninguno") or "ninguno").lower()
-            try: valor=max(0.0,float(regla.get("descuentoValor",0) or 0))
-            except Exception: valor=0.0
-            if subtotal >= minimo:
+            rangos=regla.get("descuentos")
+            if isinstance(rangos,list) and rangos:
+                aplicable=[t for t in rangos if isinstance(t,dict) and float(t.get("desde",0) or 0)<=subtotal]
+                if aplicable:
+                    elegido=max(aplicable,key=lambda t:float(t.get("desde",0) or 0))
+                    try: porcentaje_descuento=max(0.0,min(100.0,float(elegido.get("porcentaje",0) or 0)))
+                    except Exception: porcentaje_descuento=0.0
+                descuento_envio=round(envio*porcentaje_descuento/100,2)
+            else:
+                # Compatibilidad con descuentos guardados en el formato anterior.
+                tipo_desc=str(regla.get("descuentoTipo","ninguno") or "ninguno").lower()
+                try: valor=max(0.0,float(regla.get("descuentoValor",0) or 0))
+                except Exception: valor=0.0
                 if tipo_desc=="gratis": descuento_envio=envio
                 elif tipo_desc=="fijo": descuento_envio=min(envio,valor)
                 elif tipo_desc=="porcentaje": descuento_envio=min(envio,envio*min(valor,100)/100)
+                porcentaje_descuento=round((descuento_envio/envio*100),2) if envio else 0.0
     envio=round(envio,2)
-    descuento_envio=round(descuento_envio,2)
+    descuento_envio=round(min(envio,descuento_envio),2)
     total=round(subtotal+envio-descuento_envio,2)
-    if tipo=="domicilio" and colonia and colonia.casefold() not in direccion.casefold():
-        direccion=(direccion+" - Colonia: "+colonia).strip(" -")
+    if tipo=="domicilio":
+        ubicacion=", ".join(x for x in [pais,estado,ciudad,("Colonia "+colonia) if colonia else ""] if x)
+        if ubicacion and ubicacion.casefold() not in direccion.casefold():
+            direccion=(direccion+" - "+ubicacion).strip(" -")
 
     if not nombre: raise RuntimeError("Falta el nombre del cliente.")
     if not tel: raise RuntimeError("Falta el teléfono del cliente.")
@@ -247,7 +270,7 @@ def crear_pedido(d):
         "id":oid,"negocio_id":nid,"cliente_nombre":nombre,"cliente_telefono":tel,
         "cliente_email":email,"tipo_entrega":tipo,"direccion":direccion,"referencia":referencia,
         "fecha_entrega":fecha or None,"hora_entrega":hora or None,"comentarios":comentarios,
-        "contenido":contenido(items) + ((" | Envío a " + colonia + ": $" + "%.2f" % max(0.0, envio-descuento_envio)) if tipo=="domicilio" and envio else ""),
+        "contenido":contenido(items) + ((" | Envío a " + ", ".join(x for x in [pais,estado,ciudad,colonia] if x) + ": $" + "%.2f" % max(0.0, envio-descuento_envio) + " (descuento " + "%.2f" % porcentaje_descuento + "%)") if tipo=="domicilio" else ""),
         "metodo_pago":metodo,"total":total,
         "estado":"pendiente","estado_pago":"pendiente","agenda_created":False
     }
