@@ -96,6 +96,22 @@ class handler(BaseHTTPRequestHandler):
 
             categorias = extraer_categorias(rows, negocio_id)
 
+            # Configuración pública de la tienda, guardada dentro de empresaConfig.
+            config_tienda = {}
+            claves_config = ['empresaConfig_' + negocio_id, 'empresaConfig']
+            for row in rows:
+                d = parse_json_value(row.get('data'), {})
+                if not isinstance(d, dict):
+                    continue
+                for clave in claves_config:
+                    raw = parse_json_value(d.get(clave), {})
+                    if isinstance(raw, dict) and raw:
+                        config_tienda = raw
+                        if clave.endswith('_' + negocio_id):
+                            break
+                if config_tienda:
+                    break
+
             wanted = 'productosV2_' + negocio_id
             merged = {}
 
@@ -168,6 +184,13 @@ class handler(BaseHTTPRequestHandler):
                 'negocio_id': negocio_id,
                 'productos': productos,
                 'categorias': categorias,
+                'configuracion_tienda': {
+                    'tienda_activa': config_tienda.get('tiendaActiva', True) is not False,
+                    'horarios': config_tienda.get('horariosTienda') or {},
+                    'tarifas_colonias': config_tienda.get('tarifasColonias') or [],
+                    'nombre': config_tienda.get('nombre') or negocio.get('nombre_negocio') or negocio.get('nombre') or 'Mi Tienda',
+                    'logo': config_tienda.get('logo') or ''
+                },
                 'fuente': wanted,
                 'filas_revisadas': len(rows)
             })
