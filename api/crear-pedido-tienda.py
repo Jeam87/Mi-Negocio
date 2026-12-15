@@ -233,6 +233,9 @@ def crear_pedido(d):
     envio=round(envio,2)
     descuento_envio=round(descuento_envio,2)
     total=round(subtotal+envio-descuento_envio,2)
+    if tipo=="domicilio" and colonia and colonia.casefold() not in direccion.casefold():
+        direccion=(direccion+" - Colonia: "+colonia).strip(" -")
+
     if not nombre: raise RuntimeError("Falta el nombre del cliente.")
     if not tel: raise RuntimeError("Falta el teléfono del cliente.")
     if tipo not in ("domicilio","recoger","pickup"): tipo="domicilio"
