@@ -252,6 +252,19 @@ img { max-width: 100%; }
 <div id="tab-config" class="p-3 hidden"><div class="bg-white rounded-[28px] p-5 shadow-sm"><h2 class="font-black">⚙️ Configuración y Ticket</h2>
 <div class="mt-4 bg-blue-50 border-2 border-blue-200 rounded-[20px] p-4"><p class="font-black text-[13px]">📸 Logo - se verá grande arriba</p><input type="file" id="logoInput" accept="image/*" onchange="previewLogo(this)" class="w-full mt-2 text-[12px]"><div id="logoPreviewBox" class="mt-3 hidden flex gap-3 items-center"><img id="logoPreview" class="w-28 h-28 object-contain rounded-xl border-2 border-black bg-white"><button onclick="quitarLogo()" class="text-[10px] bg-red-100 text-red-600 px-3 py-1 rounded-full font-bold">X</button></div><div class="mt-3 grid grid-cols-2 gap-2"><label class="text-[11px] font-bold flex items-center gap-1"><input type="checkbox" id="empMostrarLogo" checked> Logo en ticket</label><label class="text-[11px] font-bold flex items-center gap-1"><input type="checkbox" id="empMostrarFondo" checked> Fondo grande app</label></div><div class="mt-3"><p class="text-[11px] font-bold">Tamaño y opacidad fondo</p><input type="range" id="empOpacidad" min="2" max="30" value="18" class="w-full" oninput="document.getElementById('opacidadVal').innerText=this.value+'%'; actualizarFondo();"><span id="opacidadVal" class="text-[10px]">18%</span></div></div>
 <div class="mt-4 bg-gray-50 border-2 rounded-[20px] p-4"><p class="font-black text-[12px]">🏪 Datos del negocio</p><input id="empNombre" placeholder="Mi s receta" class="w-full border-2 border-black p-3 rounded-xl mt-3 font-bold"><input id="empDireccion" placeholder="Dirección" class="w-full border-2 border-black p-3 rounded-xl mt-2 text-[13px]"><div class="grid grid-cols-2 gap-2 mt-2"><input id="empCP" placeholder="C.P." class="border-2 border-black p-3 rounded-xl text-[13px]"><input id="empTel" placeholder="Tel" class="border-2 border-black p-3 rounded-xl text-[13px]"></div><input id="empWhatsapp" placeholder="📲 WhatsApp del negocio (dueño)" type="tel" class="w-full border-2 border-black p-3 rounded-xl mt-2 text-[13px]"><input id="empRFC" placeholder="RFC" class="w-full border-2 border-black p-3 rounded-xl mt-2 text-[13px]"><textarea id="empMensaje" placeholder="¡Gracias por tu compra! 😊" class="w-full border-2 border-black p-3 rounded-xl mt-2 text-[12px]" rows="2"></textarea></div>
+<div class="mt-4 bg-emerald-50 border-2 border-emerald-200 rounded-[20px] p-4">
+<p class="font-black text-[13px]">🛍️ Configuración de tienda en línea</p>
+<label class="flex items-center gap-2 mt-3 text-[12px] font-bold"><input id="empTiendaActiva" type="checkbox" checked> Tienda abierta manualmente</label>
+<p class="text-[10px] text-gray-600 mt-1">Si la apagas, no se podrán crear pedidos en línea aunque haya horario programado.</p>
+<p class="font-bold text-[12px] mt-4">🕒 Horarios por día</p>
+<div id="horariosTiendaEditor" class="mt-2 space-y-2"></div>
+<p class="font-bold text-[12px] mt-4">🚚 Tarifas por colonia</p>
+<p class="text-[10px] text-gray-600">Una colonia por línea: Colonia | envío | descuento (ninguno/fijo/porcentaje/gratis) | valor | compra mínima</p>
+<textarea id="empTarifasColonias" rows="5" placeholder="Centro | 35 | ninguno | 0 | 0&#10;Jardines | 45 | porcentaje | 50 | 200&#10;La Loma | 40 | gratis | 0 | 300" class="w-full border-2 border-black p-3 rounded-xl mt-2 text-[11px]"></textarea>
+<p class="font-bold text-[12px] mt-4">💳 Costo interno de Stripe</p>
+<div class="flex items-center gap-2"><input id="empStripePorcentaje" type="number" min="0" max="100" step="0.01" placeholder="Porcentaje" class="w-32 border-2 border-black p-3 rounded-xl mt-2"><span class="text-[11px]">%</span></div>
+<p class="text-[10px] text-gray-600 mt-1">Solo para estimar tu costo y utilidad; no se agrega como comisión al cliente.</p>
+</div>
 <div class="mt-4 bg-indigo-50 border-2 border-indigo-200 rounded-[20px] p-4">
 <p class="font-black text-[13px]">💳 Integración con Stripe</p>
 <p class="text-[10px] text-gray-600 mt-1">Conecta Stripe directamente y los links de pago se crearán con los datos y la cuenta Stripe de este negocio.</p>
@@ -908,8 +921,12 @@ function revisarRetornoStripe(){
  if(msg) setTimeout(()=>alert(msg),400);
  try{ history.replaceState({},document.title,location.pathname); }catch(e){}
 }
-function cargarEmpresa(){ let emp=getEmp(); document.getElementById('empNombre').value=emp.nombre||''; document.getElementById('empDireccion').value=emp.direccion||''; document.getElementById('empCP').value=emp.cp||''; document.getElementById('empTel').value=emp.tel||''; document.getElementById('empWhatsapp').value=emp.whatsapp||''; document.getElementById('empRFC').value=emp.rfc||''; document.getElementById('empMensaje').value=emp.mensaje||''; document.getElementById('empMostrarLogo').checked=emp.mostrarLogo!==false; document.getElementById('empMostrarFondo').checked=emp.mostrarFondo!==false; document.getElementById('empOpacidad').value=emp.opacidad||18; document.getElementById('opacidadVal').innerText=(emp.opacidad||18)+'%'; logoTemp=emp.logo||''; if(logoTemp){ document.getElementById('logoPreview').src=logoTemp; document.getElementById('logoPreviewBox').classList.remove('hidden'); } actualizarFondo(); actualizarVistaTicket(); cargarEstadoStripe(); }
-function guardarEmpresa(){ let emp={nombre:document.getElementById('empNombre').value.trim()||'Mi Negocio',direccion:document.getElementById('empDireccion').value.trim(),cp:document.getElementById('empCP').value.trim(),tel:document.getElementById('empTel').value.trim(),whatsapp:document.getElementById('empWhatsapp').value.trim(),rfc:document.getElementById('empRFC').value.trim(),mensaje:document.getElementById('empMensaje').value.trim()||'¡Gracias por tu compra! 😊',mostrarLogo:document.getElementById('empMostrarLogo').checked,mostrarFondo:document.getElementById('empMostrarFondo').checked,opacidad:parseInt(document.getElementById('empOpacidad').value)||18,logo:logoTemp||getEmp().logo||''}; setItem('empresaConfig',emp); alert('✅ Guardada'); actualizarFondo(); actualizarVistaTicket(); }
+function cargarEmpresa(){ let emp=getEmp(); document.getElementById('empNombre').value=emp.nombre||''; document.getElementById('empDireccion').value=emp.direccion||''; document.getElementById('empCP').value=emp.cp||''; document.getElementById('empTel').value=emp.tel||''; document.getElementById('empWhatsapp').value=emp.whatsapp||''; document.getElementById('empRFC').value=emp.rfc||''; document.getElementById('empMensaje').value=emp.mensaje||''; document.getElementById('empMostrarLogo').checked=emp.mostrarLogo!==false; document.getElementById('empMostrarFondo').checked=emp.mostrarFondo!==false; document.getElementById('empOpacidad').value=emp.opacidad||18; document.getElementById('opacidadVal').innerText=(emp.opacidad||18)+'%'; document.getElementById('empTiendaActiva').checked=emp.tiendaActiva!==false; document.getElementById('empTarifasColonias').value=(emp.tarifasColonias||[]).map(x=>[x.colonia,x.envio,x.descuentoTipo||'ninguno',x.descuentoValor||0,x.minimo||0].join(' | ')).join('\n'); document.getElementById('empStripePorcentaje').value=emp.stripeCostoPorcentaje||0; renderHorariosTienda(emp.horariosTienda||{}); logoTemp=emp.logo||''; if(logoTemp){ document.getElementById('logoPreview').src=logoTemp; document.getElementById('logoPreviewBox').classList.remove('hidden'); } actualizarFondo(); actualizarVistaTicket(); cargarEstadoStripe(); }
+function renderHorariosTienda(h){ const dias=[['lunes','Lunes'],['martes','Martes'],['miercoles','Miércoles'],['jueves','Jueves'],['viernes','Viernes'],['sabado','Sábado'],['domingo','Domingo']]; const el=document.getElementById('horariosTiendaEditor'); if(!el)return; el.innerHTML=dias.map(([k,n])=>{const v=h[k]||{};return '<div class="grid grid-cols-4 gap-1 items-center bg-white rounded-lg p-2"><label class="col-span-1 text-[10px] font-bold"><input type="checkbox" data-dia="'+k+'" '+(v.activo!==false?'checked':'')+'> '+n+'</label><input type="time" data-abre="'+k+'" value="'+(v.abre||'09:00')+'" class="border rounded p-1 text-[11px]"><input type="time" data-cierra="'+k+'" value="'+(v.cierra||'18:00')+'" class="border rounded p-1 text-[11px]"><span class="text-[9px] text-gray-500">Abre / cierra</span></div>';}).join(''); }
+function leerHorariosTienda(){ const h={}; ['lunes','martes','miercoles','jueves','viernes','sabado','domingo'].forEach(k=>{const c=document.querySelector('[data-dia="'+k+'"]');h[k]={activo:!!(c&&c.checked),abre:document.querySelector('[data-abre="'+k+'"]')?.value||'09:00',cierra:document.querySelector('[data-cierra="'+k+'"]')?.value||'18:00'};});return h;}
+function leerTarifasColonias(){return document.getElementById('empTarifasColonias').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim());const tipo=(p[2]||'ninguno').toLowerCase();return {colonia:p[0],envio:Math.max(0,Number(p[1])||0),descuentoTipo:['ninguno','fijo','porcentaje','gratis'].includes(tipo)?tipo:'ninguno',descuentoValor:Math.max(0,Number(p[3])||0),minimo:Math.max(0,Number(p[4])||0),activa:true};}).filter(x=>x.colonia);}
+
+function guardarEmpresa(){ let emp={...getEmp(),nombre:document.getElementById('empNombre').value.trim()||'Mi Negocio',direccion:document.getElementById('empDireccion').value.trim(),cp:document.getElementById('empCP').value.trim(),tel:document.getElementById('empTel').value.trim(),whatsapp:document.getElementById('empWhatsapp').value.trim(),rfc:document.getElementById('empRFC').value.trim(),mensaje:document.getElementById('empMensaje').value.trim()||'¡Gracias por tu compra! 😊',mostrarLogo:document.getElementById('empMostrarLogo').checked,mostrarFondo:document.getElementById('empMostrarFondo').checked,opacidad:parseInt(document.getElementById('empOpacidad').value)||18,logo:logoTemp||getEmp().logo||'',tiendaActiva:document.getElementById('empTiendaActiva').checked,horariosTienda:leerHorariosTienda(),tarifasColonias:leerTarifasColonias(),stripeCostoPorcentaje:Math.max(0,Math.min(100,Number(document.getElementById('empStripePorcentaje').value)||0))}; setItem('empresaConfig',emp); alert('✅ Guardada'); actualizarFondo(); actualizarVistaTicket(); }
 function generarTicket(data){
  let emp=getEmp();
 
@@ -1752,7 +1769,12 @@ async function cargarNubeAuto(){
   let data;
   try{ data = JSON.parse(txt); }catch{ console.log(txt); alert('Error cargando nube: '+txt.slice(0,150)); if(btn){ btn.innerText='Recargar de la nube'; } return; }
   console.log('Nube:', data);
-  const d = data.data || data;
+  if(!data || data.ok !== true || !data.data || typeof data.data !== 'object'){
+    console.warn('No se recargará la app porque la nube no confirmó una carga correcta:', data && data.msg);
+    if(btn) btn.innerText='⚠️ No se pudo cargar';
+    return;
+  }
+  const d = data.data;
   const idNegocio=negocioId||localStorage.getItem('session_negocio');
   let invRemoto=d['inventarioMaestro_'+idNegocio]!==undefined?d['inventarioMaestro_'+idNegocio]:d.inventarioMaestro;
   try{if(typeof invRemoto==='string')invRemoto=JSON.parse(invRemoto||'[]');}catch(e){invRemoto=null;}
@@ -1776,6 +1798,9 @@ async function cargarNubeAuto(){
  }catch(e){ console.log('Error cargarNubeAuto', e); alert('Error: '+(e.message||e)); }
 }
 function intentarAutoRecarga(){
+  const email=localStorage.getItem('session_email')||'';
+  const marca='mn_auto_cloud_reload_'+email;
+  if(!email || sessionStorage.getItem(marca)==='done') return;
   setTimeout(()=>{
     try{
       const idNegocio=negocioId||localStorage.getItem('session_negocio');
@@ -1783,8 +1808,8 @@ function intentarAutoRecarga(){
       const invEspecifico=idNegocio?leerInv('inventarioMaestro_'+idNegocio):[];
       const invGeneral=leerInv('inventarioMaestro');
       const vacio=invEspecifico.length===0 && invGeneral.length===0;
-      if(vacio){ console.log('Vacío detectado, auto recarga'); cargarNubeAuto(); }
-    }catch(e){ cargarNubeAuto(); }
+      if(vacio){ sessionStorage.setItem(marca,'done'); console.log('Inventario vacío: se intentará una sola carga automática'); cargarNubeAuto(); }
+    }catch(e){ sessionStorage.setItem(marca,'done'); console.warn('No se pudo iniciar la carga automática',e); }
   },1500);
 }
 // Auto-ejecuta después de login
