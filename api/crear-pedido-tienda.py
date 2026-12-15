@@ -244,7 +244,8 @@ def crear_pedido(d):
         "id":oid,"negocio_id":nid,"cliente_nombre":nombre,"cliente_telefono":tel,
         "cliente_email":email,"tipo_entrega":tipo,"direccion":direccion,"referencia":referencia,
         "fecha_entrega":fecha or None,"hora_entrega":hora or None,"comentarios":comentarios,
-        "contenido":contenido(items),"metodo_pago":metodo,"total":total, "subtotal":subtotal, "costo_envio":envio, "descuento_envio":descuento_envio, "colonia":colonia,
+        "contenido":contenido(items) + ((" | Envío a " + colonia + ": $" + "%.2f" % max(0.0, envio-descuento_envio)) if tipo=="domicilio" and envio else ""),
+        "metodo_pago":metodo,"total":total,
         "estado":"pendiente","estado_pago":"pendiente","agenda_created":False
     }
     try:
@@ -276,6 +277,10 @@ def crear_pedido(d):
         borrar_pedido(oid)
         raise RuntimeError("Este negocio todavía no tiene Stripe conectado.")
 
+    try: stripe_pct=max(0.0,min(100.0,float(raw_config.get("stripeCostoPorcentaje",0) or 0)))
+    except Exception: stripe_pct=0.0
+    costo_stripe_estimado=round(total*stripe_pct/100,2)
+
     success=str(d.get("success_url","") or "").strip()
     cancel=str(d.get("cancel_url","") or "").strip()
     if not success:
@@ -293,7 +298,8 @@ def crear_pedido(d):
         "automatic_payment_methods[enabled]":"true",
         "metadata[order_id]":oid,"metadata[negocio_id]":nid,
         "metadata[cliente_nombre]":nombre[:500],"metadata[cliente_telefono]":tel[:500],
-        "metadata[fecha_entrega]":fecha[:100],"metadata[hora_entrega]":hora[:100]
+        "metadata[fecha_entrega]":fecha[:100],"metadata[hora_entrega]":hora[:100],
+        "metadata[stripe_cost_pct]":str(stripe_pct),"metadata[stripe_cost_estimate_mxn]":str(costo_stripe_estimado)
     }
     for n,i in enumerate(items):
         form[f"line_items[{n}][price_data][currency]"]="mxn"
@@ -319,7 +325,7 @@ def crear_pedido(d):
     supabase_request("PATCH","store_orders",
         data={"stripe_session_id":sid,"estado":"pendiente","estado_pago":"pendiente"},
         filters={"id":oid},select=None)
-    return {"ok":True,"metodo_pago":"stripe","order_id":oid,"stripe_session_id":sid,"url":url,"total":total}
+    return {"ok":True,"metodo_pago":"stripe","order_id":oid,"stripe_session_id":sid,"url":url,"total":total,"costo_stripe_estimado":costo_stripe_estimado}
 
 class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self): responder(self,{"ok":True})
