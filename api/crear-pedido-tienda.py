@@ -153,21 +153,86 @@ def crear_pedido(d):
     if not nid: raise RuntimeError("Falta negocio_id.")
     negocio=cargar_negocio(nid); uid=negocio.get("user_id")
     if not uid: raise RuntimeError("El negocio no tiene user_id.")
+    # La tienda envía los datos agrupados; aceptar también el formato plano antiguo.
+    cliente=d.get("cliente") if isinstance(d.get("cliente"),dict) else {}
+    entrega=d.get("entrega") if isinstance(d.get("entrega"),dict) else {}
     received=d.get("items",[])
     ids=[str(x.get("product_id","")).strip() for x in received if isinstance(x,dict) and x.get("product_id")]
     products=cargar_productos(uid,ids)
-    items,total=preparar_items(received,products)
+    items,subtotal=preparar_items(received,products)
 
-    nombre=str(d.get("cliente_nombre","") or "").strip()
-    tel=str(d.get("cliente_telefono","") or "").strip()
-    email=str(d.get("cliente_email","") or "").strip()
-    tipo=str(d.get("tipo_entrega","domicilio") or "domicilio").strip().lower()
-    direccion=str(d.get("direccion","") or "").strip()
-    referencia=str(d.get("referencia","") or "").strip()
-    fecha=str(d.get("fecha_entrega","") or "").strip()
-    hora=str(d.get("hora_entrega","") or "").strip()
+    nombre=str(d.get("cliente_nombre") or cliente.get("nombre") or "").strip()
+    tel=str(d.get("cliente_telefono") or cliente.get("telefono") or "").strip()
+    email=str(d.get("cliente_email") or cliente.get("email") or "").strip()
+    tipo=str(d.get("tipo_entrega") or entrega.get("tipo") or "domicilio").strip().lower()
+    direccion=str(d.get("direccion") or entrega.get("direccion") or "").strip()
+    referencia=str(d.get("referencia") or entrega.get("referencia") or "").strip()
+    fecha=str(d.get("fecha_entrega") or entrega.get("fecha") or "").strip()
+    hora=str(d.get("hora_entrega") or entrega.get("hora") or "").strip()
     comentarios=str(d.get("comentarios","") or "").strip()
     metodo=str(d.get("metodo_pago","stripe") or "stripe").strip().lower()
+
+    # Leer la configuración vigente desde la nube; nunca confiar en precios enviados por el navegador.
+    config_data=cargar_stripe(uid)
+    raw_config=config_data.get("empresaConfig_"+nid) or config_data.get("empresaConfig") or {}
+    if isinstance(raw_config,str):
+        try: raw_config=json.loads(raw_config)
+        except Exception: raw_config={}
+    if not isinstance(raw_config,dict): raw_config={}
+    if raw_config.get("tiendaActiva",True) is False:
+        raise RuntimeError("La tienda en línea está cerrada temporalmente.")
+
+    # Horario por día (hora local de México). Si un día está desactivado, no se aceptan pedidos.
+    horarios=raw_config.get("horariosTienda") or {}
+    if horarios:
+        try:
+            from zoneinfo import ZoneInfo
+            from datetime import datetime
+            ahora=datetime.now(ZoneInfo("America/Mexico_City"))
+            nombres_dia=["lunes","martes","miercoles","jueves","viernes","sabado","domingo"]
+            regla=horarios.get(nombres_dia[ahora.weekday()],{})
+            if regla and regla.get("activo") is False:
+                raise RuntimeError("Hoy la tienda no recibe pedidos.")
+            if regla and regla.get("activo") is True:
+                apertura=str(regla.get("abre","00:00"))
+                cierre=str(regla.get("cierra","23:59"))
+                actual=ahora.strftime("%H:%M")
+                if apertura <= cierre:
+                    dentro=apertura <= actual <= cierre
+                else:
+                    dentro=actual >= apertura or actual <= cierre
+                if not dentro:
+                    raise RuntimeError("La tienda está fuera de su horario de atención.")
+        except RuntimeError:
+            raise
+        except Exception:
+            raise RuntimeError("No se pudo validar el horario de la tienda. Intenta más tarde.")
+
+    envio=0.0
+    descuento_envio=0.0
+    colonia=str(d.get("colonia") or entrega.get("colonia") or "").strip()
+    if tipo=="domicilio":
+        tarifas=raw_config.get("tarifasColonias") or []
+        if tarifas:
+            regla=next((x for x in tarifas if isinstance(x,dict) and str(x.get("colonia","")).strip().casefold()==colonia.casefold() and x.get("activa",True) is not False),None)
+            if not regla:
+                raise RuntimeError("Selecciona una colonia con servicio de entrega.")
+            try: envio=max(0.0,float(regla.get("envio",0) or 0))
+            except Exception: envio=0.0
+            try: minimo=max(0.0,float(regla.get("minimo",0) or 0))
+            except Exception: minimo=0.0
+            if minimo and subtotal < minimo:
+                raise RuntimeError("El pedido mínimo para esta colonia es de $%.2f." % minimo)
+            tipo_desc=str(regla.get("descuentoTipo","ninguno") or "ninguno").lower()
+            try: valor=max(0.0,float(regla.get("descuentoValor",0) or 0))
+            except Exception: valor=0.0
+            if subtotal >= minimo:
+                if tipo_desc=="gratis": descuento_envio=envio
+                elif tipo_desc=="fijo": descuento_envio=min(envio,valor)
+                elif tipo_desc=="porcentaje": descuento_envio=min(envio,envio*min(valor,100)/100)
+    envio=round(envio,2)
+    descuento_envio=round(descuento_envio,2)
+    total=round(subtotal+envio-descuento_envio,2)
     if not nombre: raise RuntimeError("Falta el nombre del cliente.")
     if not tel: raise RuntimeError("Falta el teléfono del cliente.")
     if tipo not in ("domicilio","recoger","pickup"): tipo="domicilio"
@@ -179,7 +244,7 @@ def crear_pedido(d):
         "id":oid,"negocio_id":nid,"cliente_nombre":nombre,"cliente_telefono":tel,
         "cliente_email":email,"tipo_entrega":tipo,"direccion":direccion,"referencia":referencia,
         "fecha_entrega":fecha or None,"hora_entrega":hora or None,"comentarios":comentarios,
-        "contenido":contenido(items),"metodo_pago":metodo,"total":total,
+        "contenido":contenido(items),"metodo_pago":metodo,"total":total, "subtotal":subtotal, "costo_envio":envio, "descuento_envio":descuento_envio, "colonia":colonia,
         "estado":"pendiente","estado_pago":"pendiente","agenda_created":False
     }
     try:
@@ -235,6 +300,11 @@ def crear_pedido(d):
         form[f"line_items[{n}][price_data][unit_amount]"]=str(int(round(i["precio"]*100)))
         form[f"line_items[{n}][price_data][product_data][name]"]=str(i["nombre"])[:500]
         form[f"line_items[{n}][quantity]"]=str(i["cantidad"])
+    if envio > descuento_envio:
+        form["line_items[{}][price_data][currency]".format(len(items))]="mxn"
+        form["line_items[{}][price_data][unit_amount]".format(len(items))]=str(int(round((envio-descuento_envio)*100)))
+        form["line_items[{}][price_data][product_data][name]".format(len(items))]="Envío a "+(colonia or "domicilio")
+        form["line_items[{}][quantity]".format(len(items))]="1"
 
     try:
         session=stripe_post("/v1/checkout/sessions",form,account)
