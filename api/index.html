@@ -651,6 +651,8 @@ button{cursor:pointer}
       Al continuar con el pago en línea serás enviado a Stripe para completar el pago de forma segura.
     </div>
 
+    <div id="checkout-total" style="margin:14px 0;padding:13px;border-radius:12px;background:#eef5ff;font-weight:900;display:flex;justify-content:space-between"><span>Total estimado</span><span id="checkout-total-value">$0.00</span></div>
+
     <button id="place-order-btn"
             class="main-action"
             onclick="crearPedido()">
@@ -2557,6 +2559,8 @@ function actualizarResumenEnvio(){
   const total=sub+envio;
   const el=document.getElementById("cart-total");
   if(el)el.innerText="$"+formatoPrecio(total)+(envio?" (incluye envío)":"");
+  const checkoutTotal=document.getElementById("checkout-total-value");
+  if(checkoutTotal)checkoutTotal.innerText="$"+formatoPrecio(total)+(tipoEntrega==="domicilio"&&document.getElementById("customer-colony")?.value?" · envío incluido":"");
   const note=document.getElementById("delivery-price-note");
   if(note&&tipoEntrega==="domicilio"){
     const select=document.getElementById("customer-colony");
