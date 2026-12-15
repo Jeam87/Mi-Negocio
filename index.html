@@ -1769,7 +1769,12 @@ async function cargarNubeAuto(){
   let data;
   try{ data = JSON.parse(txt); }catch{ console.log(txt); alert('Error cargando nube: '+txt.slice(0,150)); if(btn){ btn.innerText='Recargar de la nube'; } return; }
   console.log('Nube:', data);
-  const d = data.data || data;
+  if(!data || data.ok !== true || !data.data || typeof data.data !== 'object'){
+    console.warn('No se recargará la app porque la nube no confirmó una carga correcta:', data && data.msg);
+    if(btn) btn.innerText='⚠️ No se pudo cargar';
+    return;
+  }
+  const d = data.data;
   const idNegocio=negocioId||localStorage.getItem('session_negocio');
   let invRemoto=d['inventarioMaestro_'+idNegocio]!==undefined?d['inventarioMaestro_'+idNegocio]:d.inventarioMaestro;
   try{if(typeof invRemoto==='string')invRemoto=JSON.parse(invRemoto||'[]');}catch(e){invRemoto=null;}
@@ -1793,6 +1798,9 @@ async function cargarNubeAuto(){
  }catch(e){ console.log('Error cargarNubeAuto', e); alert('Error: '+(e.message||e)); }
 }
 function intentarAutoRecarga(){
+  const email=localStorage.getItem('session_email')||'';
+  const marca='mn_auto_cloud_reload_'+email;
+  if(!email || sessionStorage.getItem(marca)==='done') return;
   setTimeout(()=>{
     try{
       const idNegocio=negocioId||localStorage.getItem('session_negocio');
@@ -1800,8 +1808,8 @@ function intentarAutoRecarga(){
       const invEspecifico=idNegocio?leerInv('inventarioMaestro_'+idNegocio):[];
       const invGeneral=leerInv('inventarioMaestro');
       const vacio=invEspecifico.length===0 && invGeneral.length===0;
-      if(vacio){ console.log('Vacío detectado, auto recarga'); cargarNubeAuto(); }
-    }catch(e){ cargarNubeAuto(); }
+      if(vacio){ sessionStorage.setItem(marca,'done'); console.log('Inventario vacío: se intentará una sola carga automática'); cargarNubeAuto(); }
+    }catch(e){ sessionStorage.setItem(marca,'done'); console.warn('No se pudo iniciar la carga automática',e); }
   },1500);
 }
 // Auto-ejecuta después de login
