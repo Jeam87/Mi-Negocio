@@ -1,6 +1,7 @@
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, quote
 import json, os, time, urllib.request, urllib.error
+from datetime import datetime, timezone
 
 def env(name):
     return (os.environ.get(name) or "").strip()
@@ -38,6 +39,104 @@ def business_for_user(uid):
     if not rows:
         raise RuntimeError("No encontramos el negocio asociado a esta cuenta. No se modificó ningún dato; solicita revisión.")
     return str(rows[0]["id"])
+
+
+def authenticated_user_id(handler):
+    header = (handler.headers.get("Authorization") or "").strip()
+    if not header.lower().startswith("bearer "):
+        raise PermissionError("Tu sesión no está validada. Vuelve a iniciar sesión.")
+    token = header[7:].strip()
+    base = env("SUPABASE_URL").rstrip("/")
+    anon = env("SUPABASE_ANON_KEY")
+    if not token or not base or not anon:
+        raise PermissionError("No se pudo validar tu sesión. Vuelve a iniciar sesión.")
+    req = urllib.request.Request(base + "/auth/v1/user", method="GET")
+    req.add_header("apikey", anon)
+    req.add_header("Authorization", "Bearer " + token)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as response:
+            user = json.loads(response.read().decode() or "{}")
+    except urllib.error.HTTPError:
+        raise PermissionError("Tu sesión venció o no es válida. Vuelve a iniciar sesión.")
+    uid = user.get("id")
+    if not uid:
+        raise PermissionError("La sesión no contiene una identidad válida.")
+    return str(uid)
+
+
+def admin_rest(method, path, payload=None, prefer=None):
+    base = env("SUPABASE_URL").rstrip("/")
+    key = env("SUPABASE_SERVICE_ROLE_KEY")
+    if not base or not key:
+        raise RuntimeError("Falta la conexión segura con la base de datos.")
+    url = base + "/rest/v1/" + path
+    raw = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=raw, method=method)
+    req.add_header("apikey", key)
+    req.add_header("Authorization", "Bearer " + key)
+    req.add_header("Accept", "application/json")
+    if payload is not None:
+        req.add_header("Content-Type", "application/json")
+    if prefer:
+        req.add_header("Prefer", prefer)
+    try:
+        with urllib.request.urlopen(req, timeout=25) as response:
+            body = response.read().decode("utf-8") or "[]"
+            return json.loads(body)
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", errors="replace")
+        raise RuntimeError("No se pudo consultar o actualizar el pedido: " + detail[:350])
+
+
+def pedidos_tienda_operation(handler, body):
+    uid = authenticated_user_id(handler)
+    negocio_id = business_for_user(uid)
+    action = str(body.get("action") or "list").strip().lower()
+
+    if action == "list":
+        orders = admin_rest(
+            "GET",
+            "store_orders?negocio_id=eq." + quote(negocio_id, safe="") +
+            "&select=*&order=created_at.desc&limit=100"
+        )
+        if not isinstance(orders, list):
+            orders = []
+        ids = [str(x.get("id")) for x in orders if isinstance(x, dict) and x.get("id")]
+        items = []
+        if ids:
+            items = admin_rest(
+                "GET",
+                "store_order_items?order_id=in.(" + ",".join(ids) + ")&select=*&order=created_at.asc"
+            )
+        por_pedido = {}
+        for item in (items if isinstance(items, list) else []):
+            por_pedido.setdefault(str(item.get("order_id") or ""), []).append(item)
+        for order in orders:
+            order["items"] = por_pedido.get(str(order.get("id") or ""), [])
+        return {"ok": True, "orders": orders}, 200
+
+    if action == "update":
+        order_id = str(body.get("order_id") or "").strip()
+        estado = str(body.get("estado") or "").strip().lower()
+        permitidos = {"recibido", "preparando", "en_camino", "entregado"}
+        if not order_id:
+            return {"ok": False, "msg": "Falta el identificador del pedido."}, 400
+        if estado not in permitidos:
+            return {"ok": False, "msg": "El estado seleccionado no es válido."}, 400
+        actualizado = admin_rest(
+            "PATCH",
+            "store_orders?id=eq." + quote(order_id, safe="") +
+            "&negocio_id=eq." + quote(negocio_id, safe="") +
+            "&select=id,estado,estado_pago",
+            {"estado": estado, "updated_at": datetime.now(timezone.utc).isoformat()},
+            "return=representation"
+        )
+        if not actualizado:
+            return {"ok": False, "msg": "No encontramos ese pedido en tu negocio."}, 404
+        return {"ok": True, "order": actualizado[0]}, 200
+
+    return {"ok": False, "msg": "Acción de pedidos no reconocida."}, 400
+
 
 def login(body):
     email = (body.get("email") or "").strip().lower()
@@ -157,10 +256,14 @@ class handler(BaseHTTPRequestHandler):
                 result, status = recover_password(body)
             elif operation == "update":
                 result, status = update_password(body)
+            elif operation == "store-orders":
+                result, status = pedidos_tienda_operation(self, body)
             elif operation == "register":
                 result, status = ({"ok": False, "msg": "El registro de nuevas cuentas está temporalmente deshabilitado mientras se protege el acceso. Tu cuenta y tus datos actuales no se modifican. Si ya tienes cuenta, pulsa ENTRAR o usa recuperación de contraseña."}, 410)
             else:
                 result, status = ({"ok": False, "msg": "Operación de autenticación no reconocida."}, 404)
             send(self, result, status)
+        except PermissionError as error:
+            send(self, {"ok": False, "msg": str(error)[:350]}, 401)
         except Exception as error:
             send(self, {"ok": False, "msg": str(error)[:350]}, 500)

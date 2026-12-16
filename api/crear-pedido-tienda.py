@@ -313,6 +313,8 @@ def crear_pedido(d):
     porcentaje_descuento=0.0
     if tipo=="domicilio":
         tarifas=raw_config.get("tarifasColonias") or []
+        if not tarifas:
+            raise RuntimeError("El negocio todavía no ha configurado zonas de envío a domicilio. Elige recoger en tienda o contacta al negocio.")
         if tarifas:
             if pais and estado and ciudad and colonia:
                 regla=next((x for x in tarifas if isinstance(x,dict)

@@ -676,6 +676,7 @@ button{cursor:pointer}
       </div>
 
       <div id="result-order" class="order-number"></div>
+      <button id="btnWhatsAppPedido" class="whatsapp hidden" onclick="enviarUltimoPedidoWhatsApp()">📲 Enviar pedido al WhatsApp del negocio</button>
 
       <button class="main-action" onclick="cerrarResultado()">
         Volver a la tienda
@@ -727,6 +728,7 @@ let productoActual = null;
 
 let nombreTienda = "Mi Tienda";
 let whatsapp = "";
+let ultimoMensajePedidoWhatsApp = "";
 
 let tiendaId =
   new URLSearchParams(location.search).get("id");
@@ -988,6 +990,12 @@ async function cargarProductos(){
   }
 
   configuracionTienda = resultado.configuracion_tienda || {tienda_activa:true,horarios:{},tarifas_colonias:[]};
+  if(configuracionTienda.nombre){
+    nombreTienda = String(configuracionTienda.nombre).trim() || nombreTienda;
+    document.title = nombreTienda;
+    const nombreEl = document.getElementById("store-name");
+    if(nombreEl) nombreEl.innerText = nombreTienda;
+  }
   configurarTarifasTienda();
 
   // La API entrega el logo guardado en empresaConfig; usarlo como fuente
@@ -1545,6 +1553,7 @@ function actualizarCarrito(){
       : "Carrito vacío";
 
   pintarCarrito();
+  actualizarResumenEnvio();
 
 }
 
@@ -1924,7 +1933,8 @@ async function crearPedido(){
 
   }
 
-  if(tipoEntrega==="domicilio"&&reglasEnvio().length&&(!pais||!estado||!ciudad||!colonia)){alert("Selecciona país, estado, ciudad y colonia para calcular el envío.");return;}
+  if(tipoEntrega==="domicilio"&&!reglasEnvio().length){alert("El negocio todavía no ha configurado zonas de envío. Elige recoger en tienda o contacta al negocio.");return;}
+  if(tipoEntrega==="domicilio"&&(!pais||!estado||!ciudad||!colonia)){alert("Selecciona país, estado, ciudad y colonia para calcular el envío.");return;}
 
   if(
     tipoEntrega === "domicilio" &&
@@ -2072,6 +2082,28 @@ async function crearPedido(){
 
     }
 
+    const subtotalPedido = totalProductosCarrito();
+    const totalPedido = Number(data.total ?? (subtotalPedido + calcularEnvioVisual()));
+    const ubicacionPedido = [pais, estado, ciudad, colonia].filter(Boolean).join(", ");
+    const detallePedido = carrito.map(item => "• " + item.qty + " × " + item.nombre + " — $" + formatoPrecio(Number(item.precio||0)*item.qty)).join("\n");
+    ultimoMensajePedidoWhatsApp = [
+      "🛍️ NUEVO PEDIDO DE " + nombreTienda,
+      "Pedido #" + (data.order_id || ""),
+      "Cliente: " + nombre,
+      "Teléfono: " + telefono,
+      "Correo: " + email,
+      "Entrega: " + (tipoEntrega === "domicilio" ? "A domicilio" : "Recoger en tienda"),
+      "Dirección: " + (direccion || "Recoger en tienda"),
+      "Zona: " + (ubicacionPedido || "No aplica"),
+      "Referencia: " + (referencia || "Sin referencia"),
+      "Fecha: " + fecha + (hora ? " " + hora : ""),
+      "Productos:", detallePedido,
+      "Envío: $" + formatoPrecio(Math.max(0,totalPedido-subtotalPedido)),
+      "Total: $" + formatoPrecio(totalPedido),
+      "Pago: " + (metodo === "stripe" ? "Stripe (verificar pago)" : "Efectivo al recibir/recoger"),
+      "Comentarios: " + (comentarios || "Sin comentarios")
+    ].join("\n");
+    localStorage.setItem("ultimo_pedido_whatsapp", ultimoMensajePedidoWhatsApp);
 
     /*
       STRIPE
@@ -2470,6 +2502,9 @@ function mostrarResultado(
     "result-order"
   ).innerText =
     pedido || "";
+  const waBtn = document.getElementById("btnWhatsAppPedido");
+  const waMessage = localStorage.getItem("ultimo_pedido_whatsapp") || ultimoMensajePedidoWhatsApp;
+  if(waBtn) waBtn.classList.toggle("hidden", !(waMessage && whatsapp));
 
   abrirModal(
     "resultModal"
@@ -2477,6 +2512,15 @@ function mostrarResultado(
 
 }
 
+
+function enviarUltimoPedidoWhatsApp(){
+  const numero = String(whatsapp || "").replace(/\D/g, "");
+  const mensaje = localStorage.getItem("ultimo_pedido_whatsapp") || ultimoMensajePedidoWhatsApp;
+  if(!numero){ alert("El negocio todavía no tiene un WhatsApp configurado."); return; }
+  if(!mensaje){ alert("No hay un pedido reciente para compartir."); return; }
+  const destino = numero.length === 10 ? "52" + numero : numero;
+  window.open("https://wa.me/" + destino + "?text=" + encodeURIComponent(mensaje), "_blank");
+}
 
 function cerrarResultado(){
 

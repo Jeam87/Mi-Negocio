@@ -87,12 +87,20 @@ class handler(BaseHTTPRequestHandler):
             negocio = negocios[0] if negocios else {}
             owner_id = str(negocio.get('user_id') or '').strip().lower()
 
-            rows = []
-            if owner_id:
-                rows = get('/rest/v1/negocio_data?user_id=eq.' + urllib.parse.quote(owner_id, safe='') + '&select=user_id,data')
+            def rpc(name, payload):
+                req = urllib.request.Request(supa + '/rest/v1/rpc/' + name, data=json.dumps(payload).encode('utf-8'), method='POST')
+                req.add_header('apikey', key)
+                req.add_header('Authorization', 'Bearer ' + key)
+                req.add_header('Content-Type', 'application/json')
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    return json.loads(r.read().decode('utf-8') or '{}')
 
-            if not rows:
-                rows = get('/rest/v1/negocio_data?select=user_id,data&limit=1000')
+            # El RPC obtiene únicamente los datos del propietario de este negocio.
+            # Evita recorrer datos de otros usuarios para encontrar el catálogo.
+            business_data = parse_json_value(rpc('store_get_business_data', {'p_negocio_id': negocio_id}), {})
+            if not isinstance(business_data, dict):
+                business_data = {}
+            rows = [{'data': business_data}]
 
             categorias = extraer_categorias(rows, negocio_id)
 
@@ -189,7 +197,7 @@ class handler(BaseHTTPRequestHandler):
                     'horarios': config_tienda.get('horariosTienda') or {},
                     'tarifas_colonias': config_tienda.get('tarifasColonias') or [],
                     'nombre': config_tienda.get('nombre') or negocio.get('nombre_negocio') or negocio.get('nombre') or 'Mi Tienda',
-                    'logo': config_tienda.get('logo') or ''
+                    'logo': config_tienda.get('logo') or config_tienda.get('logo_url') or config_tienda.get('logoUrl') or negocio.get('logo_url') or ''
                 },
                 'fuente': wanted,
                 'filas_revisadas': len(rows)

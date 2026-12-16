@@ -168,6 +168,7 @@ img { max-width: 100%; }
   <button onclick="imprimirUltimoTicketDesdeVender()" class="bg-white border border-blue-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-print"></i></span><b class="block mt-3 text-[13px]">Imprimir tickets</b><small class="text-gray-500 text-[10px]">Último ticket generado</small></button>
   <button onclick="abrirSeccionVender('historial')" class="bg-white border border-sky-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-receipt"></i></span><b class="block mt-3 text-[13px]">Ventas realizadas</b><small class="text-gray-500 text-[10px]">Consulta los movimientos registrados</small></button>
   <button onclick="abrirSeccionVender('presupuestos')" class="bg-white border border-amber-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-file-invoice-dollar"></i></span><b class="block mt-3 text-[13px]">Presupuestos</b><small class="text-gray-500 text-[10px]">Guardados y pendientes</small></button>
+  <button onclick="abrirSeccionVender('pedidosTienda')" class="bg-white border-2 border-cyan-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center text-2xl">🛍️</span><b class="block mt-3 text-[13px]">Pedidos de tienda</b><small class="text-gray-500 text-[10px]">Pedidos en línea y seguimiento</small></button>
  </div>
 <p class="text-center text-[11px] text-gray-500 mt-3">Vista anterior: <button onclick="abrirSeccionVender('nueva')" class="font-bold text-blue-700 underline">Nueva venta</button> · <button onclick="abrirSeccionVender('comandas')" class="font-bold text-blue-700 underline">Comandas</button></p>
 </div>
@@ -179,6 +180,11 @@ img { max-width: 100%; }
  <div id="detalleDiaVentasTurnos" class="mt-3"></div>
  </div>
  <div id="listaVentasVender" class="hidden mt-3 space-y-2"></div></div>
+<div id="venderPedidosTienda" class="hidden bg-white rounded-[22px] p-4 shadow-sm mb-3 border-2 border-cyan-100">
+ <div class="flex justify-between items-center gap-2"><div><h3 class="font-black text-[16px]">🛍️ Pedidos de tienda en línea</h3><p class="text-[10px] text-gray-500">Pedidos guardados en la nube, sin duplicarlos como ventas cobradas.</p></div><button onclick="cargarPedidosTienda()" class="bg-cyan-50 rounded-xl px-3 py-2 text-[11px] font-bold">↻ Actualizar</button></div>
+ <div id="estadoPedidosTienda" class="mt-3 text-[11px] text-gray-500">Cargando pedidos...</div>
+ <div id="listaPedidosTienda" class="mt-3 space-y-3"></div>
+</div>
 <div class="bg-white rounded-[20px] p-3 shadow-sm mb-3"><div class="flex justify-between items-center"><h3 class="font-black text-[13px]">Categorías <button type="button" class="mn-help" aria-label="Ayuda sobre categorías" title="Las categorías sirven para organizar y encontrar productos más rápido." onclick="alert('Categorías: agrupa productos similares para encontrarlos más rápido durante una venta.')">i</button></h3><button onclick="document.getElementById('boxNuevaCat').classList.toggle('hidden')" class="text-[10px] bg-black text-white px-3 py-1 rounded-full">+ Nueva</button></div><p class="text-[9px] text-gray-500 mt-1">Toca ✏️ en una categoría para cambiarle el nombre.</p><div id="filtrosCats" class="flex gap-2 mt-3 overflow-x-auto pb-2"></div>
 <div id="navegacionCatsVenta" class="mt-2"></div>
 <div id="subgruposCatsVenta" class="grid grid-cols-2 gap-2 mt-3"></div>
@@ -767,7 +773,7 @@ function addFijo(){ let n=document.getElementById('fijoNombre').value.trim(), m=
 function renderFijos(){ let f=getFijos(); let total=f.reduce((s,x)=>s+x.monto,0); document.getElementById('totalFijos').innerText=total.toFixed(0); let lotes=parseInt(localStorage.getItem('lotesMes_'+negocioId)||'30')||30; document.getElementById('lotesMes').value=lotes; window._costoFijoPorLote=lotes>0? total/lotes : 0; document.getElementById('listaFijos').innerHTML=f.map(x=>`<div class="flex justify-between bg-gray-50 p-3 rounded-xl border"><div><b class="text-[12px]">${x.nombre}</b><br><span class="text-[10px]">$${x.monto}/mes</span></div><button onclick="if(confirm('Borrar?')){setItem('gastosFijos',getFijos().filter(y=>y.id!='${x.id}')); renderFijos(); calc(); calc2();}" class="text-red-500 font-black">X</button></div>`).join(''); }
 
 function abrirSeccionVender(seccion){
- const ids=['venderInicio','venderApartados','venderHistorial','venderComandas','venderPresupuestos'];
+ const ids=['venderInicio','venderApartados','venderHistorial','venderPedidosTienda','venderComandas','venderPresupuestos'];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden');});
  const categorias=document.getElementById('filtrosCats')?.closest('.bg-white');
  const catalogo=document.getElementById('listaVenta');
@@ -780,10 +786,56 @@ function abrirSeccionVender(seccion){
   document.getElementById('filtrosCats')?.closest('.bg-white')?.scrollIntoView({behavior:'smooth',block:'start'});
  }else if(seccion==='apartados'){document.getElementById('venderApartados')?.classList.remove('hidden');renderApartadosVender();}
  else if(seccion==='historial'){document.getElementById('venderHistorial')?.classList.remove('hidden');renderVentasVender();}
+  else if(seccion==='pedidosTienda'){document.getElementById('venderPedidosTienda')?.classList.remove('hidden');cargarPedidosTienda();}
  else if(seccion==='comandas'){document.getElementById('venderComandas')?.classList.remove('hidden');renderPedidosPendientes();}
  else if(seccion==='presupuestos'){document.getElementById('venderPresupuestos')?.classList.remove('hidden');renderPresupuestos();}
 }
 function escaparVenderTexto(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+let pedidosTiendaCache=[];
+async function cargarPedidosTienda(){
+ const estado=document.getElementById('estadoPedidosTienda'),lista=document.getElementById('listaPedidosTienda');
+ if(!estado||!lista)return;
+ estado.textContent='Consultando pedidos guardados...';
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'list'})});
+  const j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'}));
+  if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudieron consultar los pedidos.');
+  pedidosTiendaCache=Array.isArray(j.orders)?j.orders:[];
+  estado.textContent=pedidosTiendaCache.length+' pedido(s) en el historial. Los pagos en efectivo permanecen pendientes hasta cobrarlos en caja.';
+  renderPedidosTienda();
+ }catch(e){estado.textContent='No se pudieron cargar los pedidos: '+(e.message||e);lista.innerHTML='';}
+}
+function renderPedidosTienda(){
+ const el=document.getElementById('listaPedidosTienda');if(!el)return;
+ if(!pedidosTiendaCache.length){el.innerHTML='<div class="text-center text-gray-400 text-[12px] py-6">Todavía no hay pedidos de la tienda en línea.</div>';return;}
+ const dinero=n=>'$'+(Number(n)||0).toFixed(2);
+ const estadoLabel={pendiente:'Recibido',confirmado:'Recibido',recibido:'Recibido',preparando:'Preparando',en_camino:'En camino',entregado:'Entregado'};
+ el.innerHTML=pedidosTiendaCache.map(p=>{
+  const id=String(p.id||''),safeId=id.replace(/[^a-f0-9-]/gi,''),estado=estadoLabel[p.estado]||'Recibido';
+  const pago=String(p.estado_pago||'pendiente').toLowerCase()==='pagado'?'Pagado':'Pendiente';
+  const metodo=String(p.metodo_pago||'').toLowerCase()==='efectivo'?'Efectivo':'Stripe';
+  const items=Array.isArray(p.items)?p.items:[];
+  const lineas=items.map(i=>'<div class="flex justify-between gap-2 text-[11px] py-1 border-b border-gray-100"><span>'+escaparVenderTexto((i.nombre||'Producto')+' × '+(i.cantidad||1))+'</span><b>'+dinero(i.subtotal)+'</b></div>').join('');
+  const tel=String(p.cliente_telefono||'').replace(/\D/g,'');
+  const telWa=tel.length===10?'52'+tel:tel;
+  const msg='Hola '+(p.cliente_nombre||'')+', te contactamos de '+(getEmp().nombre||'nuestro negocio')+' por tu pedido #'+id.slice(0,8)+'. Estado: '+estado.toLowerCase()+'.';
+  const wa=telWa?'https://wa.me/'+telWa+'?text='+encodeURIComponent(msg):'';
+  const f=p.created_at?new Date(p.created_at).toLocaleString('es-MX'):'';
+  const options=['recibido','preparando','en_camino','entregado'].map(s=>'<option value="'+s+'" '+((p.estado===s||(['pendiente','confirmado'].includes(p.estado)&&s==='recibido'))?'selected':'')+'>'+({recibido:'Recibido',preparando:'Preparando',en_camino:'En camino',entregado:'Entregado'}[s])+'</option>').join('');
+  return '<article class="border-2 border-cyan-100 rounded-2xl p-3 bg-white"><div class="flex justify-between items-start gap-2"><div><b class="text-[12px]">Pedido #'+escaparVenderTexto(id.slice(0,8))+'</b><p class="text-[9px] text-gray-500">'+escaparVenderTexto(f)+'</p></div><b class="text-[14px]">'+dinero(p.total)+'</b></div><div class="mt-2 text-[11px] space-y-1"><p><b>Cliente:</b> '+escaparVenderTexto(p.cliente_nombre||'')+'</p><p><b>Teléfono:</b> '+escaparVenderTexto(p.cliente_telefono||'')+'</p>'+(p.cliente_email?'<p><b>Correo:</b> '+escaparVenderTexto(p.cliente_email)+'</p>':'')+'<p><b>Entrega:</b> '+(p.tipo_entrega==='domicilio'?'Domicilio':'Recoger en tienda')+'</p>'+(p.direccion?'<p><b>Dirección / colonia:</b> '+escaparVenderTexto(p.direccion)+'</p>':'')+(p.referencia?'<p><b>Referencia:</b> '+escaparVenderTexto(p.referencia)+'</p>':'')+(p.fecha_entrega?'<p><b>Fecha:</b> '+escaparVenderTexto(p.fecha_entrega)+' '+escaparVenderTexto(p.hora_entrega||'')+'</p>':'')+(p.comentarios?'<p><b>Comentarios:</b> '+escaparVenderTexto(p.comentarios)+'</p>':'')+'</div><div class="mt-3 border-t pt-2">'+lineas+'</div><div class="flex justify-between items-center gap-2 mt-2 text-[11px]"><span>Pago: <b>'+pago+'</b> · '+metodo+'</span><span>Estado: <b>'+estado+'</b></span></div><div class="grid grid-cols-2 gap-2 mt-3"><label class="text-[10px] font-bold">Actualizar estado<select class="w-full border rounded-lg p-2 mt-1 text-[11px]" onchange="actualizarEstadoPedidoTienda(\''+safeId+'\',this.value)">'+options+'</select></label>'+(wa?'<a class="bg-[#25D366] text-white rounded-xl p-2 text-center text-[10px] font-black self-end" target="_blank" rel="noopener" href="'+wa+'">💬 WhatsApp cliente</a>':'<span class="text-[9px] text-gray-400 self-end">Sin teléfono</span>')+'</div></article>';
+ }).join('');
+}
+async function actualizarEstadoPedidoTienda(id,estado){
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'update',order_id:id,estado})});
+  const j=await r.json().catch(()=>({ok:false,msg:'Respuesta no válida.'}));
+  if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudo actualizar el pedido.');
+  const p=pedidosTiendaCache.find(x=>String(x.id)===String(id));if(p)p.estado=estado;
+  renderPedidosTienda();
+ }catch(e){alert(e.message||e);cargarPedidosTienda();}
+}
+
 function renderApartadosVender(){
  const el=document.getElementById('listaApartadosVender');if(!el)return;
  const arr=getDeudas().filter(d=>String(d.tipo||'').toLowerCase()==='apartado').slice().reverse();
