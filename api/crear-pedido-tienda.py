@@ -299,6 +299,7 @@ def crear_pedido(d):
         "metodo_pago":metodo,"total":total,
         "estado":"pendiente","estado_pago":"pendiente","agenda_created":False
     }
+    stock_applied=False
     try:
         rows=supabase_request("POST","store_orders",data=pedido)
         if rows: pedido=rows[0]; oid=str(pedido.get("id",oid))
@@ -306,7 +307,10 @@ def crear_pedido(d):
             {"order_id":oid,"product_id":i["product_id"],"nombre":i["nombre"],"precio":i["precio"],"cantidad":i["cantidad"],"subtotal":i["subtotal"]} for i in items
         ])
         supabase_rpc("store_adjust_product_stock",{"p_negocio_id":nid,"p_items":[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items],"p_delta":-1})
+        stock_applied=True
     except Exception:
+        if stock_applied:
+            devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
         borrar_pedido(oid)
         raise
 
