@@ -363,7 +363,8 @@ async function cargarDeNube(){
   const res = await fetch('/api/load.py',{headers:await authHeaders()});
   const txt = await res.text();
   let data;
-  try{ data = JSON.parse(txt); }catch{ console.log('Respuesta load.py:', txt.slice(0,200)); return; }
+  try{ data = JSON.parse(txt); }catch{ throw new Error('El servidor no devolvió una respuesta válida.'); }
+  if(!res.ok || !data.ok) throw new Error(data.msg||('No se pudieron cargar los datos (HTTP '+res.status+').'));
   if(data && data.data){
     for(let k in data.data){
       try{
