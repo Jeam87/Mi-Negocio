@@ -569,12 +569,14 @@ def crear_agenda_si_no_existe(order_id):
             entregar_a[:1000],
 
         "estado":
-            "pendiente"
+            "pendiente",
+        "pedido_tienda_id":
+            order_id
     }
 
     supabase_request(
         "POST",
-        "entregas",
+        "entregas_programadas",
         data=agenda,
         prefer="return=minimal"
     )
@@ -648,92 +650,14 @@ def devolver_inventario(
     nuevo_estado_pago,
     nuevo_estado_pedido
 ):
-
-    pedido = obtener_pedido(
-        order_id
-    )
-
-    if not pedido:
-        raise RuntimeError(
-            "No se encontró el pedido: "
-            + str(order_id)
-        )
-
-    estado_pago_actual = str(
-        pedido.get("estado_pago")
-        or ""
-    ).lower()
-
-    if estado_pago_actual == "pagado":
-        return False
-
-    if estado_pago_actual in (
-        "fallido",
-        "expirado",
-        "cancelado"
-    ):
-        return False
-
-    items = obtener_items_pedido(
-        order_id
-    )
-
-    cambiados = supabase_request(
-        "PATCH",
-        "store_orders",
+    return bool(supabase_rpc(
+        "store_cancel_order",
         {
-            "id": f"eq.{order_id}",
-            "estado_pago": "eq.pendiente"
-        },
-        {
-            "estado": nuevo_estado_pedido,
-            "estado_pago": nuevo_estado_pago
-        },
-        prefer="return=representation"
-    ) or []
-
-    if not cambiados:
-        return False
-
-    if not items:
-        return True
-
-    elementos = []
-
-    for item in items:
-
-        product_id = item.get(
-            "product_id"
-        )
-
-        try:
-            cantidad = int(
-                item.get("cantidad")
-                or 0
-            )
-        except Exception:
-            cantidad = 0
-
-        if product_id and cantidad > 0:
-
-            elementos.append({
-                "product_id":
-                    str(product_id),
-                "cantidad":
-                    cantidad
-            })
-
-    if elementos:
-
-        supabase_rpc(
-            "store_devolver_stock",
-            {
-                "p_items":
-                    elementos
-            }
-        )
-
-    return True
+            "p_order_id": order_id,
+            "p_estado_pago": nuevo_estado_pago,
+            "p_estado_pedido": nuevo_estado_pedido
+        }
+    ))
 
 
 # ============================================================
