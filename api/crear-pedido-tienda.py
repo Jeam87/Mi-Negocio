@@ -59,7 +59,7 @@ def supabase_rpc(name,data):
 
 def cargar_negocio(nid):
     rows=supabase_request("GET","negocios",filters={"id":nid},
-        select="id,user_id,nombre_negocio,nombre,whatsapp")
+        select="id,user_id")
     if not rows: raise RuntimeError("No se encontró el negocio.")
     return rows[0]
 
