@@ -97,8 +97,9 @@ def recover_password(body):
         return {"ok": False, "msg": "Faltan las variables de Supabase en Vercel."}, 500
     if not app:
         return {"ok": False, "msg": "Falta NEXTAUTH_URL en Vercel."}, 500
-    req = urllib.request.Request(base + "/auth/v1/recover",
-        data=json.dumps({"email": email, "redirect_to": app + "/reset-password.html"}).encode(),
+    redirect = quote(app + "/reset-password.html", safe=":/")
+    req = urllib.request.Request(base + "/auth/v1/recover?redirect_to=" + redirect,
+        data=json.dumps({"email": email}).encode(),
         method="POST")
     req.add_header("apikey", key)
     req.add_header("Authorization", "Bearer " + key)
