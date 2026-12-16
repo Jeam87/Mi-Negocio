@@ -1,8 +1,13 @@
 {
   "rewrites": [
-    { 
-      "source": "/tienda/:userId", 
-      "destination": "/api/tienda?user_id=:userId" 
+    { "source": "/api/login", "destination": "/api/auth?op=login" },
+    { "source": "/api/auth-session", "destination": "/api/auth?op=refresh" },
+    { "source": "/api/recover-password", "destination": "/api/auth?op=recover" },
+    { "source": "/api/update-password", "destination": "/api/auth?op=update" },
+    { "source": "/api/register", "destination": "/api/auth?op=register" },
+    {
+      "source": "/tienda/:userId",
+      "destination": "/api/tienda?user_id=:userId"
     }
   ]
 }
