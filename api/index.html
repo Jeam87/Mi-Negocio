@@ -573,18 +573,19 @@ button{cursor:pointer}
 
     <div id="address-fields">
 
-      <div class="field">
-        <label>Dirección *</label>
-        <input id="customer-address"
-               type="text"
-               autocomplete="street-address"
-               placeholder="Calle, número, colonia">
-      </div>
 
       <div class="field"><label>País *</label><select id="customer-country" onchange="cambiarPaisEnvio()"><option value="">Selecciona tu país</option></select></div>
       <div class="field"><label>Estado *</label><select id="customer-state" onchange="cambiarEstadoEnvio()" disabled><option value="">Selecciona tu estado</option></select></div>
       <div class="field"><label>Ciudad *</label><select id="customer-city" onchange="cambiarCiudadEnvio()" disabled><option value="">Selecciona tu ciudad</option></select></div>
       <div class="field"><label>Colonia *</label><select id="customer-colony" onchange="actualizarCarrito()" disabled><option value="">Selecciona tu colonia</option></select><small id="delivery-price-note" style="display:block;color:#687386;margin-top:5px"></small></div>
+
+      <div class="field">
+        <label>Dirección (calle y número) *</label>
+        <input id="customer-address"
+               type="text"
+               autocomplete="street-address"
+               placeholder="Calle, número y detalles de tu domicilio">
+      </div>
 
       <div class="field">
         <label>Referencia</label>
@@ -988,6 +989,16 @@ async function cargarProductos(){
 
   configuracionTienda = resultado.configuracion_tienda || {tienda_activa:true,horarios:{},tarifas_colonias:[]};
   configurarTarifasTienda();
+
+  // La API entrega el logo guardado en empresaConfig; usarlo como fuente
+  // principal para que la tienda no dependa de adivinar el identificador del correo.
+  const logoTienda = String(configuracionTienda.logo || "").trim();
+  if(logoTienda){
+    const imgTienda = document.getElementById("logo");
+    imgTienda.onload = () => { imgTienda.style.display = "block"; };
+    imgTienda.onerror = () => { imgTienda.style.display = "none"; };
+    imgTienda.src = logoTienda;
+  }
   if(configuracionTienda.tienda_activa === false){
     const aviso=document.createElement("div");
     aviso.style.cssText="margin:14px;padding:14px;border-radius:12px;background:#fff2f0;color:#a3261d;font-weight:800;text-align:center";
