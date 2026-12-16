@@ -233,6 +233,21 @@ def supabase_request(
 # STRIPE - SOLICITUD POST
 # ============================================================
 
+def supabase_rpc(nombre, argumentos):
+    url=SUPABASE_URL.rstrip("/")+"/rest/v1/rpc/"+nombre
+    request=urllib.request.Request(url,data=json.dumps(argumentos).encode("utf-8"),method="POST")
+    request.add_header("apikey",SUPABASE_KEY)
+    request.add_header("Authorization","Bearer "+SUPABASE_KEY)
+    request.add_header("Content-Type","application/json")
+    request.add_header("Accept","application/json")
+    try:
+        with urllib.request.urlopen(request,timeout=20) as respuesta:
+            texto=respuesta.read().decode("utf-8") or "{}"
+            return json.loads(texto)
+    except urllib.error.HTTPError as error:
+        detalle=error.read().decode("utf-8","replace")
+        raise RuntimeError(detalle or "Error al consultar datos del negocio.")
+
 def stripe_request(
     ruta,
     parametros,
@@ -577,12 +592,9 @@ def crear_agenda(
 
     existente = supabase_request(
         "GET",
-        "entregas",
+        "entregas_programadas",
         filtros={
-            "negocio_id": negocio_id,
-            "contenido": contenido,
-            "quien_ordena": quien_ordena,
-            "telefono_ordena": telefono
+            "pedido_tienda_id": pedido.get("id")
         },
         select="id"
     )
@@ -626,8 +638,8 @@ def crear_agenda(
 
     filas = supabase_request(
         "POST",
-        "entregas",
-        datos=entrega
+        "entregas_programadas",
+        datos={**entrega, "pedido_tienda_id": pedido.get("id")}
     )
 
     if not filas:
@@ -716,39 +728,16 @@ class handler(
             # BUSCAR DATOS DE STRIPE
             # ------------------------------------------------
 
-            negocio_data = supabase_request(
-                "GET",
-                "negocio_data",
-                filtros={
-                    "user_id": negocio.get(
-                        "user_id"
-                    )
-                },
-                select="data"
+            data = supabase_rpc(
+                "store_get_business_data",
+                {"p_negocio_id": negocio_id}
+            ) or {}
+
+            stripe_account = (
+                data.get("stripe_account_id")
+                or data.get("stripeAccountId")
+                or ""
             )
-
-            stripe_account = ""
-
-            if negocio_data:
-
-                data = (
-                    negocio_data[0].get(
-                        "data"
-                    )
-                    or {}
-                )
-
-                stripe_account = (
-                    data.get(
-                        "stripe_account_id"
-                    )
-                    or
-                    data.get(
-                        "stripeAccountId"
-                    )
-                    or
-                    ""
-                )
 
             if not stripe_account:
 
