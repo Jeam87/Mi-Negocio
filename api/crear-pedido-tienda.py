@@ -368,7 +368,7 @@ def crear_pedido(d):
         url=session.get("url")
         if not url: raise RuntimeError("Stripe no devolvió el enlace de pago.")
     except Exception as e:
-        devolver_stock([{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
+        devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
         borrar_pedido(oid)
         raise RuntimeError("No se pudo crear el pago de Stripe: "+str(e))
 
