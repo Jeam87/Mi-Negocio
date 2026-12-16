@@ -63,23 +63,44 @@ def cargar_negocio(nid):
     if not rows: raise RuntimeError("No se encontró el negocio.")
     return rows[0]
 
-def cargar_stripe(uid):
-    rows=supabase_request("GET","negocio_data",filters={"user_id":uid},select="data")
-    if not rows: return {}
-    d=rows[0].get("data")
-    return d if isinstance(d,dict) else {}
+def cargar_datos_negocio(nid):
+    data=supabase_rpc("store_get_business_data",{"p_negocio_id":nid})
+    if isinstance(data,str):
+        try: data=json.loads(data)
+        except Exception: data={}
+    return data if isinstance(data,dict) else {}
 
-def cargar_productos(uid,ids):
+def cargar_stripe(nid):
+    return cargar_datos_negocio(nid)
+
+def cargar_productos(nid,ids):
+    data=cargar_datos_negocio(nid)
+    raw=data.get("productosV2_"+nid) or data.get("productosV2") or []
+    if isinstance(raw,str):
+        try: raw=json.loads(raw)
+        except Exception: raw=[]
+    if not isinstance(raw,list): raw=[]
+    catalogo={}
+    for p in raw:
+        if not isinstance(p,dict): continue
+        pid=str(p.get("id") or "").strip()
+        destino=str(p.get("destinoVenta") or "ambas").strip().lower()
+        if pid and not p.get("esBase") and destino in ("online","ambas"):
+            catalogo[pid]={
+                "id":pid,
+                "name":p.get("nombre") or "Producto",
+                "price":p.get("venta",0),
+                "stock":p.get("stock"),
+                "category":p.get("categoria") or "Otros"
+            }
     out=[]; seen=set()
     for pid in ids:
         pid=str(pid).strip()
         if not pid or pid in seen: continue
         seen.add(pid)
-        rows=supabase_request("GET","products",
-            filters={"id":pid,"user_id":uid},
-            select="id,user_id,name,price,stock,category")
-        if not rows: raise RuntimeError("No se encontró el producto "+pid+" para este negocio.")
-        out.append(rows[0])
+        if pid not in catalogo:
+            raise RuntimeError("No se encontró el producto "+pid+" en el catálogo de esta tienda.")
+        out.append(catalogo[pid])
     return out
 
 def preparar_items(received,products):
@@ -129,9 +150,11 @@ def borrar_pedido(oid):
     try: supabase_request("DELETE","store_orders",filters={"id":oid},prefer="return=minimal")
     except Exception: pass
 
-def devolver_stock(items):
-    try: return supabase_rpc("store_devolver_stock",{"p_items":items})
-    except Exception: return None
+def devolver_stock(nid,items):
+    try: return supabase_rpc("store_adjust_product_stock",{"p_negocio_id":nid,"p_items":items,"p_delta":1})
+    except Exception as e:
+        print("ADVERTENCIA al devolver existencias:",str(e))
+        return None
 
 def crear_entrega(nid,pedido):
     entrega={
@@ -146,7 +169,7 @@ def crear_entrega(nid,pedido):
         "entregar_a":pedido.get("direccion","") if pedido.get("tipo_entrega")=="domicilio" else "Recoger en tienda",
         "estado":"pendiente"
     }
-    return supabase_request("POST","entregas",data=entrega)
+    return supabase_request("POST","entregas_programadas",data=entrega)
 
 def crear_pedido(d):
     nid=str(d.get("negocio_id","")).strip()
@@ -158,7 +181,7 @@ def crear_pedido(d):
     entrega=d.get("entrega") if isinstance(d.get("entrega"),dict) else {}
     received=d.get("items",[])
     ids=[str(x.get("product_id","")).strip() for x in received if isinstance(x,dict) and x.get("product_id")]
-    products=cargar_productos(uid,ids)
+    products=cargar_productos(nid,ids)
     items,subtotal=preparar_items(received,products)
 
     nombre=str(d.get("cliente_nombre") or cliente.get("nombre") or "").strip()
@@ -173,7 +196,7 @@ def crear_pedido(d):
     metodo=str(d.get("metodo_pago","stripe") or "stripe").strip().lower()
 
     # Leer la configuración vigente desde la nube; nunca confiar en precios enviados por el navegador.
-    config_data=cargar_stripe(uid)
+    config_data=cargar_stripe(nid)
     raw_config=config_data.get("empresaConfig_"+nid) or config_data.get("empresaConfig") or {}
     if isinstance(raw_config,str):
         try: raw_config=json.loads(raw_config)
@@ -282,7 +305,7 @@ def crear_pedido(d):
         supabase_request("POST","store_order_items",data=[
             {"order_id":oid,"product_id":i["product_id"],"nombre":i["nombre"],"precio":i["precio"],"cantidad":i["cantidad"],"subtotal":i["subtotal"]} for i in items
         ])
-        supabase_rpc("store_descontar_stock",{"p_items":[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items]})
+        supabase_rpc("store_adjust_product_stock",{"p_negocio_id":nid,"p_items":[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items],"p_delta":-1})
     except Exception:
         borrar_pedido(oid)
         raise
@@ -298,10 +321,10 @@ def crear_pedido(d):
             return {"ok":True,"metodo_pago":"efectivo","order_id":oid,"total":total,"agenda_warning":str(e)}
         return {"ok":True,"metodo_pago":"efectivo","order_id":oid,"total":total,"mensaje":"Pedido registrado correctamente. Pago pendiente en efectivo."}
 
-    sd=cargar_stripe(uid)
+    sd=cargar_stripe(nid)
     account=sd.get("stripe_account_id") or sd.get("stripeAccountId") or ""
     if not account:
-        devolver_stock([{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
+        devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
         borrar_pedido(oid)
         raise RuntimeError("Este negocio todavía no tiene Stripe conectado.")
 
