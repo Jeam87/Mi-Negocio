@@ -450,7 +450,7 @@ def obtener_negocio(
         filtros={
             "id": negocio_id
         },
-        select="id,user_id,nombre_negocio,nombre"
+        select="id,user_id"
     )
 
     if not filas:
