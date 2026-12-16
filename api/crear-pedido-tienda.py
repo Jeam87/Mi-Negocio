@@ -241,7 +241,9 @@ def crear_pedido(d):
                     elegido=max(aplicable,key=lambda t:float(t.get("desde",0) or 0))
                     try: porcentaje_descuento=max(0.0,min(100.0,float(elegido.get("porcentaje",0) or 0)))
                     except Exception: porcentaje_descuento=0.0
-                descuento_envio=round(envio*porcentaje_descuento/100,2)
+                # El porcentaje de apoyo se calcula sobre el subtotal de productos, no sobre la tarifa del taxi.
+                # El negocio cubre ese apoyo al taxista.
+                descuento_envio=round(min(envio, max(0.0, subtotal)*porcentaje_descuento/100),2)
             else:
                 # Compatibilidad con descuentos guardados en el formato anterior.
                 tipo_desc=str(regla.get("descuentoTipo","ninguno") or "ninguno").lower()
