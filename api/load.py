@@ -1,4 +1,5 @@
 from http.server import BaseHTTPRequestHandler
+from auth_helpers import authenticated_user
 import json, os, urllib.request, urllib.parse
 from urllib.parse import urlparse, parse_qs
 
@@ -95,9 +96,7 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
-            qs = parse_qs(urlparse(self.path).query)
-            uid = (qs.get("user_id", [None])[0] or qs.get("email", [None])[0] or "").strip().lower()
-            if not uid: return self.send({"ok": False, "msg": "falta user_id"}, 400)
+            uid = authenticated_user(self)
             rows = self.get_rows(uid)
             data = {}
             for row in rows: data.update(self.as_dict(row.get("data")))
@@ -107,5 +106,7 @@ class handler(BaseHTTPRequestHandler):
                 data["inventarioMaestro"] = inv
                 for k in self.inv_keys(data): data[k] = inv
             return self.send({"ok": True, "data": data, "user_id": uid})
+        except PermissionError as e:
+            return self.send({"ok": False, "msg": str(e)}, 401)
         except Exception as e:
             return self.send({"ok": False, "msg": str(e)}, 500)
