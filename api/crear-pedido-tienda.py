@@ -73,8 +73,8 @@ def cargar_datos_negocio(nid):
 def cargar_stripe(nid):
     return cargar_datos_negocio(nid)
 
-def cargar_productos(nid,ids):
-    data=cargar_datos_negocio(nid)
+def cargar_productos(nid,ids,data=None):
+    data=data if isinstance(data,dict) else cargar_datos_negocio(nid)
     raw=data.get("productosV2_"+nid) or data.get("productosV2") or []
     if isinstance(raw,str):
         try: raw=json.loads(raw)
@@ -102,6 +102,78 @@ def cargar_productos(nid,ids):
             raise RuntimeError("No se encontró el producto "+pid+" en el catálogo de esta tienda.")
         out.append(catalogo[pid])
     return out
+
+
+def calcular_consumo_inventario(data,items,nid):
+    if not isinstance(data,dict): return []
+    catalog_raw=data.get("productosV2_"+str(nid)) or data.get("productosV2") or []
+    if isinstance(catalog_raw,str):
+        try: catalog_raw=json.loads(catalog_raw)
+        except Exception: catalog_raw=[]
+    inv_raw=data.get("inventarioMaestro_"+str(nid)) or data.get("inventarioMaestro") or []
+    if isinstance(inv_raw,str):
+        try: inv_raw=json.loads(inv_raw)
+        except Exception: inv_raw=[]
+    if not isinstance(catalog_raw,list) or not isinstance(inv_raw,list): return []
+    catalog={str(p.get("id")):p for p in catalog_raw if isinstance(p,dict) and p.get("id") is not None}
+    inventory={str(x.get("id")):x for x in inv_raw if isinstance(x,dict) and x.get("id") is not None}
+    factors={"g":1.0,"kg":1000.0,"ml":1.0,"l":1000.0,"pza":1.0}
+    def unit(u):
+        u=str(u or "kg").strip().lower()
+        return "l" if u in ("litro","litros") else u
+    def convert(qty,src,dst):
+        src=unit(src); dst=unit(dst)
+        if src==dst: return float(qty)
+        if src not in factors or dst not in factors: return float(qty)
+        if (src in ("g","kg")) != (dst in ("g","kg")): return float(qty)
+        if (src in ("ml","l")) != (dst in ("ml","l")): return float(qty)
+        if src=="pza" or dst=="pza": return float(qty)
+        return float(qty)*factors[src]/factors[dst]
+    totals={}
+    def expand(product,multiplier=1.0,stack=None,depth=0):
+        if depth>12 or not isinstance(product,dict): return
+        stack=set(stack or [])
+        pid=str(product.get("id",""))
+        if pid in stack: return
+        stack.add(pid)
+        recipe=product.get("receta")
+        if isinstance(recipe,str):
+            try: recipe=json.loads(recipe)
+            except Exception: recipe=[]
+        if not isinstance(recipe,list): return
+        for part in recipe:
+            if not isinstance(part,dict): continue
+            inv_id=part.get("invId")
+            if inv_id is not None:
+                inv=inventory.get(str(inv_id))
+                if not inv: continue
+                try: amount=float(part.get("cu",part.get("cant",0)) or 0)*multiplier
+                except Exception: continue
+                if amount<=0: continue
+                inv_unit=inv.get("unidad") or part.get("uu") or "kg"
+                amount=convert(amount,part.get("uu") or inv_unit,inv_unit)
+                totals[str(inv_id)]=totals.get(str(inv_id),0.0)+amount
+                continue
+            base_id=part.get("baseId")
+            if base_id is None: continue
+            base=catalog.get(str(base_id))
+            if not base: continue
+            rendimiento=base.get("rendimiento") or {}
+            try:
+                yield_qty=float(rendimiento.get("cant",0) or 0)
+                used=float(part.get("cant",part.get("cu",0)) or 0)
+            except Exception: continue
+            if yield_qty<=0 or used<=0: continue
+            yield_unit=rendimiento.get("uni") or "pza"
+            fraction=convert(used,part.get("uu") or yield_unit,yield_unit)/yield_qty
+            expand(base,multiplier*fraction,stack,depth+1)
+    for item in items:
+        product=catalog.get(str(item.get("product_id","")))
+        if not product: continue
+        try: quantity=int(item.get("cantidad",0) or 0)
+        except Exception: quantity=0
+        if quantity>0: expand(product,float(quantity))
+    return [{"inv_id":k,"cantidad":round(v,6)} for k,v in totals.items() if v>0]
 
 def preparar_items(received,products):
     if not isinstance(received,list) or not received: raise RuntimeError("El carrito está vacío.")
@@ -150,8 +222,8 @@ def borrar_pedido(oid):
     try: supabase_request("DELETE","store_orders",filters={"id":oid},prefer="return=minimal")
     except Exception: pass
 
-def devolver_stock(nid,items):
-    try: return supabase_rpc("store_adjust_product_stock",{"p_negocio_id":nid,"p_items":items,"p_delta":1})
+def devolver_stock(nid,items,consumos):
+    try: return supabase_rpc("store_adjust_order_inventory",{"p_negocio_id":nid,"p_items":items,"p_consumos":consumos,"p_delta":1})
     except Exception as e:
         print("ADVERTENCIA al devolver existencias:",str(e))
         return None
@@ -181,8 +253,10 @@ def crear_pedido(d):
     entrega=d.get("entrega") if isinstance(d.get("entrega"),dict) else {}
     received=d.get("items",[])
     ids=[str(x.get("product_id","")).strip() for x in received if isinstance(x,dict) and x.get("product_id")]
-    products=cargar_productos(nid,ids)
+    config_data=cargar_stripe(nid)
+    products=cargar_productos(nid,ids,config_data)
     items,subtotal=preparar_items(received,products)
+    consumos=calcular_consumo_inventario(config_data,items,nid)
 
     nombre=str(d.get("cliente_nombre") or cliente.get("nombre") or "").strip()
     tel=str(d.get("cliente_telefono") or cliente.get("telefono") or "").strip()
@@ -196,7 +270,6 @@ def crear_pedido(d):
     metodo=str(d.get("metodo_pago","stripe") or "stripe").strip().lower()
 
     # Leer la configuración vigente desde la nube; nunca confiar en precios enviados por el navegador.
-    config_data=cargar_stripe(nid)
     raw_config=config_data.get("empresaConfig_"+nid) or config_data.get("empresaConfig") or {}
     if isinstance(raw_config,str):
         try: raw_config=json.loads(raw_config)
@@ -297,7 +370,8 @@ def crear_pedido(d):
         "fecha_entrega":fecha or None,"hora_entrega":hora or None,"comentarios":comentarios,
         "contenido":contenido(items) + ((" | Envío a " + ", ".join(x for x in [pais,estado,ciudad,colonia] if x) + ": $" + "%.2f" % max(0.0, envio-descuento_envio) + " (descuento " + "%.2f" % porcentaje_descuento + "%)") if tipo=="domicilio" else ""),
         "metodo_pago":metodo,"total":total,
-        "estado":"pendiente","estado_pago":"pendiente","agenda_created":False
+        "estado":"pendiente","estado_pago":"pendiente","agenda_created":False,
+        "consumo_inventario":consumos
     }
     stock_applied=False
     try:
@@ -306,11 +380,11 @@ def crear_pedido(d):
         supabase_request("POST","store_order_items",data=[
             {"order_id":oid,"product_id":i["product_id"],"nombre":i["nombre"],"precio":i["precio"],"cantidad":i["cantidad"],"subtotal":i["subtotal"]} for i in items
         ])
-        supabase_rpc("store_adjust_product_stock",{"p_negocio_id":nid,"p_items":[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items],"p_delta":-1})
+        supabase_rpc("store_adjust_order_inventory",{"p_negocio_id":nid,"p_items":[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items],"p_consumos":consumos,"p_delta":-1})
         stock_applied=True
     except Exception:
         if stock_applied:
-            devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
+            devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items],consumos)
         borrar_pedido(oid)
         raise
 
@@ -328,7 +402,7 @@ def crear_pedido(d):
     sd=cargar_stripe(nid)
     account=sd.get("stripe_account_id") or sd.get("stripeAccountId") or ""
     if not account:
-        devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
+        devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items],consumos)
         borrar_pedido(oid)
         raise RuntimeError("Este negocio todavía no tiene Stripe conectado.")
 
@@ -372,7 +446,7 @@ def crear_pedido(d):
         url=session.get("url")
         if not url: raise RuntimeError("Stripe no devolvió el enlace de pago.")
     except Exception as e:
-        devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items])
+        devolver_stock(nid,[{"product_id":i["product_id"],"cantidad":i["cantidad"]} for i in items],consumos)
         borrar_pedido(oid)
         raise RuntimeError("No se pudo crear el pago de Stripe: "+str(e))
 
