@@ -732,6 +732,33 @@ class handler(
                 "store_get_business_data",
                 {"p_negocio_id": negocio_id}
             ) or {}
+            if isinstance(data, str):
+                try:
+                    data = json.loads(data)
+                except Exception:
+                    data = {}
+            if not isinstance(data, dict):
+                data = {}
+
+            # Stripe Connect guarda su cuenta en negocio_data por UUID;
+            # el RPC comercial devuelve los datos guardados por correo.
+            filas_stripe = supabase_request(
+                "GET",
+                "negocio_data",
+                filtros={"user_id": negocio_id},
+                select="data"
+            )
+            if filas_stripe:
+                extra_stripe = filas_stripe[0].get("data") or {}
+                if isinstance(extra_stripe, str):
+                    try:
+                        extra_stripe = json.loads(extra_stripe)
+                    except Exception:
+                        extra_stripe = {}
+                if isinstance(extra_stripe, dict):
+                    for clave in ("stripe_account_id", "stripeAccountId", "stripe_connected"):
+                        if clave in extra_stripe:
+                            data[clave] = extra_stripe[clave]
 
             stripe_account = (
                 data.get("stripe_account_id")

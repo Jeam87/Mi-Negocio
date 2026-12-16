@@ -68,7 +68,23 @@ def cargar_datos_negocio(nid):
     if isinstance(data,str):
         try: data=json.loads(data)
         except Exception: data={}
-    return data if isinstance(data,dict) else {}
+    if not isinstance(data,dict):
+        data={}
+    # Stripe Connect guarda su cuenta en una fila de negocio_data identificada
+    # por el UUID del negocio; el RPC anterior devuelve la fila del correo.
+    # Unimos únicamente los dos campos de conexión, sin sobrescribir catálogo
+    # ni configuración comercial guardada por la aplicación principal.
+    filas=supabase_request("GET","negocio_data",filters={"user_id":nid},select="data")
+    if filas:
+        extra=filas[0].get("data") or {}
+        if isinstance(extra,str):
+            try: extra=json.loads(extra)
+            except Exception: extra={}
+        if isinstance(extra,dict):
+            for clave in ("stripe_account_id","stripeAccountId","stripe_connected"):
+                if clave in extra:
+                    data[clave]=extra[clave]
+    return data
 
 def cargar_stripe(nid):
     return cargar_datos_negocio(nid)
