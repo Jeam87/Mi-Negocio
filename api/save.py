@@ -164,6 +164,11 @@ class handler(BaseHTTPRequestHandler):
             for base in listas_union:
                 fusionar(base)
 
+            # Las credenciales de sesión nunca deben persistirse dentro del respaldo del negocio.
+            for session_key in list(merged):
+                if str(session_key).startswith("session_"):
+                    merged.pop(session_key, None)
+
             payload = json.dumps({"user_id": uid, "data": merged}, ensure_ascii=False).encode("utf-8")
             if rows:
                 target = f"{url}/rest/v1/negocio_data?user_id=eq.{urllib.parse.quote(uid, safe='')}"
