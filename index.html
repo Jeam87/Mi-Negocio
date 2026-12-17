@@ -360,15 +360,33 @@ function setMetodoPago(m){ metodoPagoSel=m; document.getElementById('metodoPago'
 function actualizarHora(){ let el=document.getElementById('horaActual'); if(el) el.innerText='🕒 '+getFechaLocal(); } setInterval(actualizarHora,1000);
 let mnRefreshPromise=null;
 async function renovarSesionCentral(tokenRechazado=''){
+ const leerSesionActual=()=>{
+  const access_token=localStorage.getItem('session_access_token')||'';
+  const refresh_token=localStorage.getItem('session_refresh_token')||'';
+  const expires_at=Number(localStorage.getItem('session_expires_at')||0);
+  return {access_token,refresh_token,expires_at,email:localStorage.getItem('session_email'),negocio_id:localStorage.getItem('session_negocio')};
+ };
+ const sesionUtil=(s)=>!!(s.access_token&&s.refresh_token&&s.expires_at>Date.now()+60000&&(!tokenRechazado||s.access_token!==tokenRechazado));
  const ejecutar=async()=>{
-  let tokenActual=localStorage.getItem('session_access_token')||'';
-  let refreshActual=localStorage.getItem('session_refresh_token')||'';
-  let expActual=Number(localStorage.getItem('session_expires_at')||0);
-  if(tokenActual&&expActual>Date.now()+60000&&(!tokenRechazado||tokenActual!==tokenRechazado))return {access_token:tokenActual,refresh_token:refreshActual,expires_at:expActual,email:localStorage.getItem('session_email'),negocio_id:localStorage.getItem('session_negocio')};
-  if(!refreshActual)throw new Error('No se encontró el comprobante de sesión. Inicia sesión nuevamente.');
-  const rr=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refreshActual})});
-  const jj=await rr.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida al renovar la sesión.'}));
-  if(!rr.ok||!jj.ok||!jj.access_token||!jj.refresh_token)throw new Error(jj.msg||'No se pudo renovar la sesión. Inicia sesión nuevamente.');
+  let sesion=leerSesionActual();
+  if(sesionUtil(sesion))return sesion;
+  if(!sesion.refresh_token)throw new Error('No se encontró el comprobante de sesión. Inicia sesión nuevamente.');
+  const refreshUsado=sesion.refresh_token;
+  let rr,jj;
+  try{
+   rr=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refreshUsado})});
+   jj=await rr.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida al renovar la sesión.'}));
+  }catch(redError){
+   const otraSesion=leerSesionActual();
+   if(sesionUtil(otraSesion)&&otraSesion.refresh_token!==refreshUsado)return otraSesion;
+   throw redError;
+  }
+  if(!rr.ok||!jj.ok||!jj.access_token||!jj.refresh_token){
+   // Otra pestaña pudo consumir el token y guardar el nuevo par mientras esta petición esperaba.
+   const otraSesion=leerSesionActual();
+   if(sesionUtil(otraSesion)&&otraSesion.refresh_token!==refreshUsado)return otraSesion;
+   throw new Error(jj.msg||'No se pudo renovar la sesión. Inicia sesión nuevamente.');
+  }
   localStorage.setItem('session_access_token',jj.access_token);
   localStorage.setItem('session_refresh_token',jj.refresh_token);
   localStorage.setItem('session_expires_at',String(jj.expires_at||0));
@@ -376,11 +394,46 @@ async function renovarSesionCentral(tokenRechazado=''){
   if(jj.negocio_id){negocioId=jj.negocio_id;localStorage.setItem('session_negocio',jj.negocio_id);}
   return jj;
  };
+ const coordinadoSinWebLocks=async()=>{
+  const clave='mi-negocio-supabase-refresh-lock-v1';
+  const propietario='mn-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  const espera=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
+  const limite=Date.now()+30000;
+  while(Date.now()<limite){
+   const actual=leerSesionActual();
+   if(sesionUtil(actual))return actual;
+   let bloqueo=null;
+   try{bloqueo=JSON.parse(localStorage.getItem(clave)||'null');}catch(e){}
+   if(!bloqueo||!bloqueo.hasta||bloqueo.hasta<Date.now()){
+    try{
+     localStorage.setItem(clave,JSON.stringify({propietario,hasta:Date.now()+25000}));
+     await espera(100+Math.floor(Math.random()*100));
+     let confirmado=null;
+     try{confirmado=JSON.parse(localStorage.getItem(clave)||'null');}catch(e){}
+     if(confirmado&&confirmado.propietario===propietario){
+      try{return await ejecutar();}
+      finally{
+       let vigente=null;
+       try{vigente=JSON.parse(localStorage.getItem(clave)||'null');}catch(e){}
+       if(vigente&&vigente.propietario===propietario)localStorage.removeItem(clave);
+      }
+     }
+    }catch(e){
+     if(e&&e.message)throw e;
+    }
+   }
+   await espera(120+Math.floor(Math.random()*180));
+  }
+  // Última lectura: no volver a consumir un refresh token si otra pestaña ya lo renovó.
+  const final=leerSesionActual();
+  if(sesionUtil(final))return final;
+  throw new Error('La renovación está ocupada en otra ventana. Espera unos segundos e intenta guardar nuevamente.');
+ };
  const coordinado=async()=>{
-  if(navigator.locks&&navigator.locks.request){
+  if(navigator.locks&&typeof navigator.locks.request==='function'){
    return navigator.locks.request('mi-negocio-supabase-refresh-v1',ejecutar);
   }
-  return ejecutar();
+  return coordinadoSinWebLocks();
  };
  if(mnRefreshPromise)return mnRefreshPromise;
  mnRefreshPromise=coordinado();
