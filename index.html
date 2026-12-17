@@ -465,6 +465,8 @@ async function cargarDeNube(){
   if(!res.ok || !data.ok) throw new Error(data.msg||('No se pudieron cargar los datos (HTTP '+res.status+').'));
   if(data && data.data){
     for(let k in data.data){
+      // Nunca restaurar credenciales o contexto de autenticación desde el respaldo.
+      if(String(k).startsWith('session_')) continue;
       try{
         let nuevo=data.data[k];
         if(k==='productosV2'||k.startsWith('productosV2_')){
@@ -574,7 +576,7 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
   const payload = {};
   for(let i=0;i<localStorage.length;i++){
    const k=localStorage.key(i);
-   if(k &&!k.includes('@') &&!k.includes('userEmail')) payload[k]=localStorage.getItem(k);
+   if(k &&!k.includes('@') &&!k.includes('userEmail') &&!k.startsWith('session_')) payload[k]=localStorage.getItem(k);
   }
   // La tienda consulta la clave específica del negocio. Aseguramos que
   // la lista buena de productos se envíe tanto en la clave general como en la específica.
