@@ -543,7 +543,7 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
   let res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
   // Si Supabase rechaza un token antes de la expiración guardada, renovar una sola vez y reintentar.
   if(res.status===401){
-   const tokenRechazado=(saveHeaders.Authorization||'').replace(/^Bearer\\s+/i,'');
+   const tokenRechazado=(saveHeaders.Authorization||'').replace(/^Bearer\s+/i,'')
    await renovarSesionForzada(tokenRechazado);
    saveHeaders=await authHeaders({'Content-Type':'application/json'});
    res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
