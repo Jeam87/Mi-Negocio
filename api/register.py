@@ -1,23 +1,9 @@
 from http.server import BaseHTTPRequestHandler
 import json
 class handler(BaseHTTPRequestHandler):
-    def do_OPTIONS(self):
-        self.send_response(200)
-        self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
-        self.end_headers()
-    def do_POST(self):
-        length = int(self.headers.get('Content-Length',0))
-        raw = self.rfile.read(length).decode() if length else "{}"
-        try: body = json.loads(raw)
-        except: body = {}
-        email = (body.get('email') or body.get('user_id') or "").strip().lower()
-        if not email:
-            email = "esaul_1987@hotmail.com"
-        self.send_response(200)
-        self.send_header('Access-Control-Allow-Origin', '*')
-        self.send_header('Content-Type', 'application/json')
-        self.end_headers()
-        resp = {"ok": True, "negocio_id": email, "user_id": email, "id": email, "email": email, "identifier": email}
-        self.wfile.write(json.dumps(resp).encode())
+ def send(self,o,c):
+  raw=json.dumps(o,ensure_ascii=False).encode();self.send_response(c);self.send_header("Access-Control-Allow-Origin","*");self.send_header("Access-Control-Allow-Methods","POST, OPTIONS");self.send_header("Access-Control-Allow-Headers","Content-Type");self.send_header("Content-Type","application/json; charset=utf-8");self.end_headers();self.wfile.write(raw)
+ def do_OPTIONS(self):
+  self.send_response(204);self.send_header("Access-Control-Allow-Origin","*");self.send_header("Access-Control-Allow-Methods","POST, OPTIONS");self.send_header("Access-Control-Allow-Headers","Content-Type");self.end_headers()
+ def do_POST(self):
+  self.send({"ok":False,"msg":"El registro de nuevas cuentas está temporalmente deshabilitado mientras se protege el acceso. Tu cuenta y tus datos actuales no se modifican. Si ya tienes cuenta, pulsa ENTRAR o usa recuperación de contraseña."},410)
