@@ -358,7 +358,46 @@ function getFechaSoloLocal(){ let now=new Date(); return `${now.getFullYear()}-$
 let vistaCal='mes', fechaVista=new Date(), fechaSel=getFechaSoloLocal(), metodoPagoSel='Efectivo';
 function setMetodoPago(m){ metodoPagoSel=m; document.getElementById('metodoPago').value=m; ['efectivo','tarjeta','transferencia','fiado','apartado'].forEach(x=>{ let b=document.getElementById('mp-'+x); if(!b) return; let sel = b.id=='mp-'+m.toLowerCase(); b.className= sel? 'py-3 rounded-xl border-2 font-black text-[12px] bg-black text-white border-black' : 'py-3 rounded-xl border-2 font-bold text-[12px] bg-white border-black'; }); document.getElementById('boxPagoEfectivo').classList.toggle('hidden', m=='Fiado'||m=='Apartado'); document.getElementById('boxFiado').classList.toggle('hidden',!(m=='Fiado'||m=='Apartado')); }
 function actualizarHora(){ let el=document.getElementById('horaActual'); if(el) el.innerText='🕒 '+getFechaLocal(); } setInterval(actualizarHora,1000);
-async function authHeaders(extra={}){let token=localStorage.getItem('session_access_token');let refresh=localStorage.getItem('session_refresh_token');let exp=Number(localStorage.getItem('session_expires_at')||0);if(!token||!refresh)throw new Error('Tu sesión no está activa. Inicia sesión nuevamente.');if(exp&&exp<Date.now()+60000){let rr=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refresh})});let jj=await rr.json().catch(()=>({ok:false}));if(!rr.ok||!jj.ok)throw new Error(jj.msg||'Tu sesión venció. Inicia sesión nuevamente.');token=jj.access_token;localStorage.setItem('session_access_token',jj.access_token);if(jj.refresh_token)localStorage.setItem('session_refresh_token',jj.refresh_token);localStorage.setItem('session_expires_at',String(jj.expires_at));if(jj.email){currentUser=jj.email;localStorage.setItem('session_email',jj.email);}if(jj.negocio_id){negocioId=jj.negocio_id;localStorage.setItem('session_negocio',jj.negocio_id);}}return Object.assign({},extra,{Authorization:'Bearer '+token});}
+let mnRefreshPromise=null;
+async function renovarSesionCentral(tokenRechazado=''){
+ const ejecutar=async()=>{
+  let tokenActual=localStorage.getItem('session_access_token')||'';
+  let refreshActual=localStorage.getItem('session_refresh_token')||'';
+  let expActual=Number(localStorage.getItem('session_expires_at')||0);
+  if(tokenActual&&tokenRechazado&&tokenActual!==tokenRechazado&&expActual>Date.now()+30000)return {access_token:tokenActual,refresh_token:refreshActual,expires_at:expActual,email:localStorage.getItem('session_email'),negocio_id:localStorage.getItem('session_negocio')};
+  if(!refreshActual)throw new Error('No se encontró el comprobante de sesión. Inicia sesión nuevamente.');
+  const rr=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refreshActual})});
+  const jj=await rr.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida al renovar la sesión.'}));
+  if(!rr.ok||!jj.ok||!jj.access_token||!jj.refresh_token)throw new Error(jj.msg||'No se pudo renovar la sesión. Inicia sesión nuevamente.');
+  localStorage.setItem('session_access_token',jj.access_token);
+  localStorage.setItem('session_refresh_token',jj.refresh_token);
+  localStorage.setItem('session_expires_at',String(jj.expires_at||0));
+  if(jj.email){currentUser=jj.email;localStorage.setItem('session_email',jj.email);}
+  if(jj.negocio_id){negocioId=jj.negocio_id;localStorage.setItem('session_negocio',jj.negocio_id);}
+  return jj;
+ };
+ const coordinado=async()=>{
+  if(navigator.locks&&navigator.locks.request){
+   return navigator.locks.request('mi-negocio-supabase-refresh-v1',ejecutar);
+  }
+  return ejecutar();
+ };
+ if(mnRefreshPromise)return mnRefreshPromise;
+ mnRefreshPromise=coordinado();
+ try{return await mnRefreshPromise;}finally{mnRefreshPromise=null;}
+}
+async function authHeaders(extra={},forzarRenovacion=false,tokenRechazado=''){
+ let token=localStorage.getItem('session_access_token')||'';
+ const refresh=localStorage.getItem('session_refresh_token')||'';
+ const exp=Number(localStorage.getItem('session_expires_at')||0);
+ if(!token||!refresh)throw new Error('Tu sesión no está activa. Inicia sesión nuevamente.');
+ if(forzarRenovacion||!exp||exp<Date.now()+60000){
+  const jj=await renovarSesionCentral(tokenRechazado);
+  token=jj.access_token||localStorage.getItem('session_access_token')||'';
+ }
+ if(!token)throw new Error('No se pudo recuperar el acceso de tu sesión. Inicia sesión nuevamente.');
+ return Object.assign({},extra,{Authorization:'Bearer '+token});
+}
 function msgLogin(txt,ok){let el=document.getElementById('loginMsg'); el.innerText=txt; el.classList.remove('hidden'); el.className='mt-3 text-[11px] font-bold text-center p-2 rounded-xl '+(ok?'bg-green-100 text-green-700':'bg-red-100 text-red-700');}
 async function recuperarContrasena(){try{let e=document.getElementById('loginEmail').value.trim().toLowerCase();if(!e)return msgLogin('Primero escribe tu correo y después pulsa ¿OLVIDASTE TU CONTRASEÑA?',false);let r=await fetch('/api/recover-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e})});let j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'}));if(!r.ok||!j.ok)return msgLogin(j.msg||('No se pudo enviar el correo (HTTP '+r.status+')'),false);msgLogin('✅ Si el correo existe, recibirás un mensaje de Supabase para crear una nueva contraseña.',true);}catch(err){msgLogin('No se pudo solicitar la recuperación: '+(err.message||err),false);}}
 async function hacerRegistro(){try{let e=document.getElementById('loginEmail').value.trim().toLowerCase(); let p=document.getElementById('loginPass').value; if(!e||!p) return msgLogin('Pon correo y contraseña',false); if(p.length<6) return msgLogin('La contraseña debe tener al menos 6 caracteres.',false); let r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})}); let j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'})); if(!r.ok||!j.ok) return msgLogin(j.msg||('No se pudo registrar (HTTP '+r.status+')'),false); msgLogin('✅ Cuenta creada. Si Supabase pide confirmar tu correo, confírmalo y después pulsa ENTRAR.',true);}catch(err){msgLogin('Error de conexión con el servidor: '+(err.message||err),false);}}
@@ -496,11 +535,16 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
    payload['productosV2_'+negocioId]=prodTexto;
   }
   await prepararProductosParaNube(payload);
-  const res = await fetch('/api/save.py?user_id='+encodeURIComponent(currentUser),{
-   method:'POST',
-   headers:await authHeaders({'Content-Type':'application/json'}),
-   body: JSON.stringify({user_id:currentUser,data:payload})
-  });
+  const saveUrl='/api/save.py?user_id='+encodeURIComponent(currentUser);
+  const saveBody=JSON.stringify({user_id:currentUser,data:payload});
+  let saveHeaders=await authHeaders({'Content-Type':'application/json'});
+  let res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
+  if(res.status===401){
+   const rechazado=(saveHeaders.Authorization||'').replace(/^Bearer\\s+/i,'');
+   await renovarSesionCentral(rechazado);
+   saveHeaders=await authHeaders({'Content-Type':'application/json'});
+   res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
+  }
   const txt = await res.text();
   let data;
   try{ data=JSON.parse(txt); }catch(e){ throw new Error('El servidor no devolvió JSON: '+txt.slice(0,150)); }
@@ -514,21 +558,25 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
  }
  } 
 window.addEventListener('load', async ()=>{
-  let e=localStorage.getItem('session_email'),n=localStorage.getItem('session_negocio'),rt=localStorage.getItem('session_refresh_token');
-  if(e&&n&&rt){
+  const e=localStorage.getItem('session_email'),n=localStorage.getItem('session_negocio');
+  const token=localStorage.getItem('session_access_token'),rt=localStorage.getItem('session_refresh_token');
+  if(e&&n&&token&&rt){
     document.getElementById('loginEmail').value=e;currentUser=e;negocioId=n;
     try{
-      let rr=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:rt})});
-      let jj=await rr.json().catch(()=>({ok:false,msg:'No se pudo validar la sesión.'}));
-      if(!rr.ok||!jj.ok)throw new Error(jj.msg||'La sesión terminó. Inicia sesión nuevamente.');
-      currentUser=jj.email;negocioId=jj.negocio_id;
-      localStorage.setItem('session_email',jj.email);localStorage.setItem('session_negocio',jj.negocio_id);
-      localStorage.setItem('session_access_token',jj.access_token);localStorage.setItem('session_refresh_token',jj.refresh_token||rt);localStorage.setItem('session_expires_at',String(jj.expires_at||0));
-      await cargarDeNube();document.getElementById('userLabel').innerText=jj.email;document.getElementById('loginScreen').classList.add('hidden');showTab('inventario');iniciarVigilanciaPedidos();
+      // No consumir el refresh token al abrir la app si el access token aún es válido.
+      const exp=Number(localStorage.getItem('session_expires_at')||0);
+      if(!exp||exp<Date.now()+60000)await renovarSesionCentral();
+      const email=localStorage.getItem('session_email')||e;
+      currentUser=email;negocioId=localStorage.getItem('session_negocio')||n;
+      await cargarDeNube();
+      document.getElementById('userLabel').innerText=email;
+      document.getElementById('loginScreen').classList.add('hidden');
+      showTab('inventario');
+      iniciarVigilanciaPedidos();
     }catch(err){
       console.log('No se pudo restaurar la sesión:',err);
-      ['session_email','session_negocio','session_access_token','session_refresh_token','session_expires_at'].forEach(k=>localStorage.removeItem(k));
-      currentUser=null;negocioId=null;msgLogin('Tu sesión terminó o no pudo validarse. Inicia sesión con tu contraseña: '+(err.message||err),false);
+      // No borrar tokens ni datos locales por un fallo transitorio de red/renovación.
+      msgLogin('No se pudo restaurar la sesión automáticamente. Puedes entrar con tu contraseña. '+(err.message||err),false);
     }
   }
 });
