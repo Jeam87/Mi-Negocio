@@ -364,7 +364,7 @@ async function renovarSesionCentral(tokenRechazado=''){
   let tokenActual=localStorage.getItem('session_access_token')||'';
   let refreshActual=localStorage.getItem('session_refresh_token')||'';
   let expActual=Number(localStorage.getItem('session_expires_at')||0);
-  if(tokenActual&&tokenRechazado&&tokenActual!==tokenRechazado&&expActual>Date.now()+30000)return {access_token:tokenActual,refresh_token:refreshActual,expires_at:expActual,email:localStorage.getItem('session_email'),negocio_id:localStorage.getItem('session_negocio')};
+  if(tokenActual&&expActual>Date.now()+60000&&(!tokenRechazado||tokenActual!==tokenRechazado))return {access_token:tokenActual,refresh_token:refreshActual,expires_at:expActual,email:localStorage.getItem('session_email'),negocio_id:localStorage.getItem('session_negocio')};
   if(!refreshActual)throw new Error('No se encontró el comprobante de sesión. Inicia sesión nuevamente.');
   const rr=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refreshActual})});
   const jj=await rr.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida al renovar la sesión.'}));
