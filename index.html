@@ -593,7 +593,7 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
   let saveHeaders=await authHeaders({'Content-Type':'application/json'});
   let res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
   if(res.status===401){
-   const rechazado=(saveHeaders.Authorization||'').replace(/^Bearer\\s+/i,'');
+   const rechazado=(saveHeaders.Authorization||'').replace(/^Bearer\s+/i,'');
    await renovarSesionCentral(rechazado);
    saveHeaders=await authHeaders({'Content-Type':'application/json'});
    res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
