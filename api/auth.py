@@ -97,7 +97,7 @@ def pedidos_tienda_operation(handler, body):
         orders = admin_rest(
             "GET",
             "store_orders?negocio_id=eq." + quote(negocio_id, safe="") +
-            "&select=*&order=created_at.desc&limit=100"
+            "&select=*&order=created_at.desc&limit=500"
         )
         if not isinstance(orders, list):
             orders = []
