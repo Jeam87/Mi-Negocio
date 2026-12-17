@@ -1,4 +1,5 @@
 from http.server import BaseHTTPRequestHandler
+from auth_helpers import authenticated_user
 import json, os, urllib.request, urllib.parse
 from urllib.parse import urlparse, parse_qs
 
@@ -96,9 +97,8 @@ class handler(BaseHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", 0))
             body = json.loads(self.rfile.read(length).decode("utf-8") if length else "{}")
-            uid = (body.get("user_id") or body.get("email") or "").strip().lower()
+            uid = authenticated_user(self)
             incoming = body.get("data") or {}
-            if not uid: return self.send({"ok": False, "msg": "falta user_id"}, 400)
             if not isinstance(incoming, dict): return self.send({"ok": False, "msg": "data debe ser un objeto"}, 400)
             url, key = self.supabase()
             if not url or not key: return self.send({"ok": False, "msg": "Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en Vercel"}, 500)
@@ -176,17 +176,19 @@ class handler(BaseHTTPRequestHandler):
             req.add_header("Prefer", "return=minimal")
             with urllib.request.urlopen(req, timeout=30) as r: r.read()
             return self.send({"ok": True, "user_id": uid, "logo_url": merged.get("logo_url","")})
+        except PermissionError as e:
+            return self.send({"ok": False, "msg": str(e)}, 401)
         except Exception as e:
             return self.send({"ok": False, "msg": str(e)}, 500)
 
     def do_GET(self):
         try:
-            qs = parse_qs(urlparse(self.path).query)
-            uid = (qs.get("user_id", [None])[0] or qs.get("email", [None])[0] or "").strip().lower()
-            if not uid: return self.send({"ok": False, "msg": "falta user_id"}, 400)
+            uid = authenticated_user(self)
             rows = self.get_rows(uid)
             data = {}
             for row in rows: data.update(self.as_dict(row.get("data")))
             return self.send({"ok": True, "data": data, "user_id": uid})
+        except PermissionError as e:
+            return self.send({"ok": False, "msg": str(e)}, 401)
         except Exception as e:
             return self.send({"ok": False, "msg": str(e)}, 500)
