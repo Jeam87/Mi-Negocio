@@ -353,7 +353,7 @@ let vistaCal='mes', fechaVista=new Date(), fechaSel=getFechaSoloLocal(), metodoP
 function setMetodoPago(m){ metodoPagoSel=m; document.getElementById('metodoPago').value=m; ['efectivo','tarjeta','transferencia','fiado','apartado'].forEach(x=>{ let b=document.getElementById('mp-'+x); if(!b) return; let sel = b.id=='mp-'+m.toLowerCase(); b.className= sel? 'py-3 rounded-xl border-2 font-black text-[12px] bg-black text-white border-black' : 'py-3 rounded-xl border-2 font-bold text-[12px] bg-white border-black'; }); document.getElementById('boxPagoEfectivo').classList.toggle('hidden', m=='Fiado'||m=='Apartado'); document.getElementById('boxFiado').classList.toggle('hidden',!(m=='Fiado'||m=='Apartado')); }
 function actualizarHora(){ let el=document.getElementById('horaActual'); if(el) el.innerText='🕒 '+getFechaLocal(); } setInterval(actualizarHora,1000);
 let mnRefreshPromise=null;
-function renovarSesionCentral(tokenRechazado=''){
+async function renovarSesionCentral(tokenRechazado=''){
  const leerSesionActual=()=>{
   const access_token=localStorage.getItem('session_access_token')||'';
   const refresh_token=localStorage.getItem('session_refresh_token')||'';
