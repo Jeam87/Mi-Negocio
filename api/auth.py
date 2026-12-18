@@ -135,6 +135,22 @@ def pedidos_tienda_operation(handler, body):
             return {"ok": False, "msg": "No encontramos ese pedido en tu negocio."}, 404
         return {"ok": True, "order": actualizado[0]}, 200
 
+    if action == "mark-paid":
+        order_id = str(body.get("order_id") or "").strip()
+        if not order_id:
+            return {"ok": False, "msg": "Falta el identificador del pedido."}, 400
+        actualizado = admin_rest(
+            "PATCH",
+            "store_orders?id=eq." + quote(order_id, safe="") +
+            "&negocio_id=eq." + quote(negocio_id, safe="") +
+            "&estado_pago=neq.pagado&select=id,estado,estado_pago",
+            {"estado_pago": "pagado", "updated_at": datetime.now(timezone.utc).isoformat()},
+            "return=representation"
+        )
+        if not actualizado:
+            return {"ok": False, "msg": "No encontramos el pedido o ya estaba marcado como pagado."}, 404
+        return {"ok": True, "order": actualizado[0]}, 200
+
     return {"ok": False, "msg": "Acción de pedidos no reconocida."}, 400
 
 
