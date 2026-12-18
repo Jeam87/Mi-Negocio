@@ -288,7 +288,7 @@ def simular_pedido_preview(d, host):
     tracking_url="https://"+host+"/seguimiento.html?t="+urllib.parse.quote(token)
     return {"ok":True,"modo_prueba":True,"metodo_pago":"efectivo",
         "order_id":"PRUEBA-"+uuid.uuid4().hex[:8].upper(),
-        "tracking_url":tracking_url,"total":round(total,2),
+        "tracking_url":tracking_url,
         "mensaje":"SIMULACIÓN: el pedido no se guardó, no se descontó inventario y no se realizó ningún cobro."}
 
 def crear_pedido(d):
