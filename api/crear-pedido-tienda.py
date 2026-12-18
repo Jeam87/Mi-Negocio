@@ -1,4 +1,4 @@
-import os, json, urllib.parse, urllib.request, urllib.error, base64, uuid
+import os, json, urllib.parse, urllib.request, urllib.error, base64, uuid, secrets
 from http.server import BaseHTTPRequestHandler
 
 def responder(h, data, code=200):
@@ -382,8 +382,10 @@ def crear_pedido(d):
     if metodo not in ("stripe","efectivo"): metodo="stripe"
 
     oid=str(uuid.uuid4())
+    tracking_token=secrets.token_urlsafe(32)
+    tracking_url="https://mi-negocio-mauve.vercel.app/seguimiento.html?t="+urllib.parse.quote(tracking_token)
     pedido={
-        "id":oid,"negocio_id":nid,"cliente_nombre":nombre,"cliente_telefono":tel,
+        "id":oid,"tracking_token":tracking_token,"negocio_id":nid,"cliente_nombre":nombre,"cliente_telefono":tel,
         "cliente_email":email,"tipo_entrega":tipo,"direccion":direccion,"referencia":referencia,
         "fecha_entrega":fecha or None,"hora_entrega":hora or None,"comentarios":comentarios,
         "contenido":contenido(items) + ((" | Envío a " + ", ".join(x for x in [pais,estado,ciudad,colonia] if x) + ": $" + "%.2f" % max(0.0, envio-descuento_envio) + " (descuento " + "%.2f" % porcentaje_descuento + "%)") if tipo=="domicilio" else ""),
@@ -414,8 +416,8 @@ def crear_pedido(d):
             crear_entrega(nid,pedido)
             supabase_request("PATCH","store_orders",data={"agenda_created":True},filters={"id":oid},select=None)
         except Exception as e:
-            return {"ok":True,"metodo_pago":"efectivo","order_id":oid,"total":total,"agenda_warning":str(e)}
-        return {"ok":True,"metodo_pago":"efectivo","order_id":oid,"total":total,"mensaje":"Pedido registrado correctamente. Pago pendiente en efectivo."}
+            return {"ok":True,"metodo_pago":"efectivo","order_id":oid,"tracking_url":tracking_url,"total":total,"agenda_warning":str(e)}
+        return {"ok":True,"metodo_pago":"efectivo","order_id":oid,"tracking_url":tracking_url,"total":total,"mensaje":"Pedido registrado correctamente. Pago pendiente en efectivo."}
 
     sd=cargar_stripe(nid)
     account=sd.get("stripe_account_id") or sd.get("stripeAccountId") or ""
@@ -472,7 +474,7 @@ def crear_pedido(d):
     supabase_request("PATCH","store_orders",
         data={"stripe_session_id":sid,"estado":"pendiente","estado_pago":"pendiente"},
         filters={"id":oid},select=None)
-    return {"ok":True,"metodo_pago":"stripe","order_id":oid,"stripe_session_id":sid,"url":url,"total":total,"costo_stripe_estimado":costo_stripe_estimado}
+    return {"ok":True,"metodo_pago":"stripe","order_id":oid,"stripe_session_id":sid,"url":url,"tracking_url":tracking_url,"total":total,"costo_stripe_estimado":costo_stripe_estimado}
 
 class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self): responder(self,{"ok":True})
