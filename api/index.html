@@ -2101,7 +2101,8 @@ async function crearPedido(){
       "Envío: $" + formatoPrecio(Math.max(0,totalPedido-subtotalPedido)),
       "Total: $" + formatoPrecio(totalPedido),
       "Pago: " + (metodo === "stripe" ? "Stripe (verificar pago)" : "Efectivo al recibir/recoger"),
-      "Comentarios: " + (comentarios || "Sin comentarios")
+      "Comentarios: " + (comentarios || "Sin comentarios"),
+      "Seguimiento del pedido: " + (data.tracking_url || "Consulta el estado contactando a la tienda.")
     ].join("\n");
     localStorage.setItem("ultimo_pedido_whatsapp", ultimoMensajePedidoWhatsApp);
 
@@ -2157,7 +2158,7 @@ async function crearPedido(){
       mostrarResultado(
         "✅",
         "Pedido recibido",
-        "Tu pedido quedó registrado. Puedes pagar en efectivo al recibirlo o recogerlo.",
+        "Tu pedido quedó registrado. Puedes pagar en efectivo al recibirlo o recogerlo.\n\nSigue el avance aquí: " + (data.tracking_url || "Consulta el estado con la tienda."),
         data.order_id
           ? "Pedido #"+data.order_id
           : ""
