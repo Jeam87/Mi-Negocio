@@ -259,6 +259,38 @@ def crear_entrega(nid,pedido):
     }
     return supabase_request("POST","entregas_programadas",data=entrega)
 
+def modo_prueba_preview():
+    # El modo de simulación solo puede activarse en despliegues Preview de Vercel.
+    return os.getenv("VERCEL_ENV", "").strip().lower()=="preview" and env("STORE_ORDER_TEST_MODE").lower()=="true"
+
+def simular_pedido_preview(d, host):
+    # No consulta Supabase, no modifica inventario y nunca llama a Stripe.
+    metodo=str(d.get("metodo_pago","efectivo") or "efectivo").strip().lower()
+    if metodo=="stripe":
+        raise RuntimeError("En esta vista de pruebas solo se simula el pago en efectivo. Stripe no se ejecuta ni se realiza ningún cobro.")
+    items=d.get("items",[])
+    if not isinstance(items,list) or not items:
+        raise RuntimeError("Agrega al menos un producto para probar el pedido.")
+    total=0.0
+    for item in items:
+        if not isinstance(item,dict): raise RuntimeError("Hay un producto de prueba inválido.")
+        try:
+            cantidad=int(item.get("cantidad",0) or 0)
+            precio=float(item.get("precio",0) or 0)
+        except Exception:
+            raise RuntimeError("La cantidad o el precio de prueba no son válidos.")
+        if cantidad<=0 or precio<0: raise RuntimeError("La cantidad o el precio de prueba no son válidos.")
+        total+=cantidad*precio
+    host=str(host or "").split(":")[0].strip().lower()
+    if not host.endswith(".vercel.app"):
+        raise RuntimeError("No se pudo identificar el dominio seguro de la vista previa.")
+    token="PRUEBA_"+secrets.token_urlsafe(32)
+    tracking_url="https://"+host+"/seguimiento.html?t="+urllib.parse.quote(token)
+    return {"ok":True,"modo_prueba":True,"metodo_pago":"efectivo",
+        "order_id":"PRUEBA-"+uuid.uuid4().hex[:8].upper(),
+        "tracking_url":tracking_url,"total":round(total,2),
+        "mensaje":"SIMULACIÓN: el pedido no se guardó, no se descontó inventario y no se realizó ningún cobro."}
+
 def crear_pedido(d):
     nid=str(d.get("negocio_id","")).strip()
     if not nid: raise RuntimeError("Falta negocio_id.")
@@ -479,7 +511,12 @@ def crear_pedido(d):
 class handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self): responder(self,{"ok":True})
     def do_POST(self):
-        try: responder(self,crear_pedido(leer_json(self)),200)
+        try:
+            datos=leer_json(self)
+            if modo_prueba_preview():
+                responder(self,simular_pedido_preview(datos,self.headers.get("Host", "")),200)
+                return
+            responder(self,crear_pedido(datos),200)
         except Exception as e:
             print("ERROR crear-pedido-tienda:",str(e))
             responder(self,{"ok":False,"msg":str(e)},400)
