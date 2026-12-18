@@ -19,6 +19,9 @@ class handler(BaseHTTPRequestHandler):
             token=urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query).get("t",[""])[0].strip()
             if len(token)<40 or len(token)>100:
                 return send(self,{"ok":False,"msg":"Enlace de seguimiento no válido."},404)
+            # Los enlaces de prueba se atienden sin consultar ni leer pedidos reales.
+            if os.getenv("VERCEL_ENV", "").strip().lower()=="preview" and os.getenv("STORE_ORDER_TEST_MODE", "").strip().lower()=="true" and token.startswith("PRUEBA_"):
+                return send(self,{"ok":True,"estado":"recibido","estado_pago":"pendiente","created_at":None,"updated_at":None,"modo_prueba":True})
             base=os.getenv("SUPABASE_URL","").strip().rstrip("/")
             key=os.getenv("SUPABASE_SERVICE_ROLE_KEY","").strip()
             if not base or not key: raise RuntimeError("Servicio temporalmente no disponible.")
