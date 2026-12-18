@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Negocio · Prueba de pedidos</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#17212b;font:15px system-ui,-apple-system,Segoe UI,sans-serif}.wrap{max-width:760px;margin:auto;padding:18px}.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.tag{background:#fff3cd;color:#765600;border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800}.note{background:#e8f4ff;border:1px solid #b8dcff;border-radius:14px;padding:12px;margin:16px 0;font-size:13px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tabs button,.action{border:1px solid #ccd5dd;border-radius:11px;padding:10px 13px;background:white;font-weight:800;cursor:pointer}.tabs button.active{background:#087e8b;color:white;border-color:#087e8b}.card{background:white;border:1px solid #dce4e9;border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 2px 8px #17212b0a}.head{display:flex;justify-content:space-between;gap:10px}.muted{color:#63717c;font-size:12px}.pill{font-size:11px;font-weight:800;padding:5px 8px;border-radius:999px;background:#e8f4ff}.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #edf0f2;font-size:13px}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.action.primary{background:#087e8b;color:white;border-color:#087e8b}.action.paid{background:#16834a;color:white;border-color:#16834a}.empty{text-align:center;padding:28px;color:#66737d;background:white;border-radius:14px}select{padding:10px;border:1px solid #ccd5dd;border-radius:10px;background:white}footer{font-size:12px;color:#687681;margin:22px 0}
+</style></head>
+<body><main class="wrap">
+<div class="top"><div><h2 style="margin:0">Pedidos de tienda en línea</h2><div class="muted">Vista de demostración · Mi Negocio</div></div><span class="tag">DATOS FICTICIOS</span></div>
+<div class="note"><b>Modo seguro de prueba.</b> Estos pedidos son inventados y los cambios solo viven en esta página. No se conecta a Supabase ni modifica pedidos reales.</div>
+<nav class="tabs" id="tabs"></nav><section id="orders"></section>
+<footer>Prueba visual de Activos, Historial y Por cobrar. Los cambios se reinician al recargar esta página.</footer>
+</main>
+<script>
+const pedidos=[
+{id:'DEMO-1042',cliente:'María López',total:485,estado:'preparando',pago:'pendiente',metodo:'Efectivo',items:['2 × Blusa estampada','1 × Pantalón de mezclilla']},
+{id:'DEMO-1041',cliente:'Carlos Ruiz',total:320,estado:'en_camino',pago:'pagado',metodo:'Stripe',items:['1 × Camisa casual','1 × Cinturón']},
+{id:'DEMO-1039',cliente:'Ana Torres',total:690,estado:'entregado',pago:'pendiente',metodo:'Efectivo',items:['1 × Vestido','1 × Bolsa']},
+{id:'DEMO-1037',cliente:'Luis Pérez',total:250,estado:'entregado',pago:'pagado',metodo:'Stripe',items:['1 × Playera']},
+];
+let vista='activos';
+const labels={recibido:'Recibido',preparando:'Preparando',en_camino:'En camino',entregado:'Entregado'};
+function render(){
+const activos=pedidos.filter(p=>p.estado!=='entregado'),hist=pedidos.filter(p=>p.estado==='entregado'),cobro=pedidos.filter(p=>p.pago!=='pagado');
+const counts={activos:activos.length,historial:hist.length,cobro:cobro.length};
+document.getElementById('tabs').innerHTML=[['activos','Activos'],['historial','Historial'],['cobro','Por cobrar']].map(([k,l])=>'<button class="'+(vista===k?'active':'')+'" data-tab="'+k+'">'+l+' ('+counts[k]+')</button>').join('');
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{vista=b.dataset.tab;render()});
+const rows=vista==='activos'?activos:vista==='historial'?hist:cobro;
+const host=document.getElementById('orders');
+if(!rows.length){host.innerHTML='<div class="empty">No hay pedidos en esta sección.</div>';return}
+host.innerHTML=rows.map(p=>'<article class="card"><div class="head"><div><b>Pedido #'+p.id+'</b><div class="muted">'+p.cliente+'</div></div><b>$'+p.total.toFixed(2)+'</b></div><div class="row"><span>Estado de entrega</span><b>'+labels[p.estado]+'</b></div><div class="row"><span>Pago · '+p.metodo+'</span><b>'+(p.pago==='pagado'?'Pagado':'Pendiente')+'</b></div><div style="font-size:13px;margin-top:8px">'+p.items.map(x=>'• '+x).join('<br>')+'</div><div class="controls">'+(vista!=='historial'?'<label class="muted">Cambiar estado<br><select data-state="'+p.id+'">'+Object.entries(labels).map(([v,l])=>'<option value="'+v+'" '+(p.estado===v?'selected':'')+'>'+l+'</option>').join('')+'</select></label>':'<span class="pill">Pedido finalizado · Conservado</span>')+(p.pago!=='pagado'?'<button class="action paid" data-paid="'+p.id+'">Marcar como pagado</button>':'<span class="pill">✓ Pago registrado</span>')+'</div></article>').join('');
+document.querySelectorAll('[data-state]').forEach(s=>s.onchange=()=>{const p=pedidos.find(x=>x.id===s.dataset.state);p.estado=s.value;render()});
+document.querySelectorAll('[data-paid]').forEach(b=>b.onclick=()=>{const p=pedidos.find(x=>x.id===b.dataset.paid);if(confirm('¿Confirmas que recibiste el pago completo?')){p.pago='pagado';render()}});
+}
+render();
+</script></body></html>
