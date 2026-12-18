@@ -2126,6 +2126,8 @@ async function crearPedido(){
         JSON.stringify({
           order_id:
             data.order_id || "",
+          tracking_url:
+            data.tracking_url || "",
           negocio_id:
             tiendaId
         })
@@ -2287,6 +2289,9 @@ async function procesarRegresoStripe(){
 
     }
 
+    const pedidoGuardado = JSON.parse(localStorage.getItem("ultimo_pedido_tienda") || "{}");
+    const enlaceSeguimiento = pedidoGuardado.tracking_url || "";
+
     if(data.ok){
 
       carrito = [];
@@ -2296,8 +2301,7 @@ async function procesarRegresoStripe(){
       mostrarResultado(
         "✅",
         "¡Pago recibido!",
-        data.message ||
-        "Tu pedido fue confirmado correctamente.",
+        (data.message || "Tu pedido fue confirmado correctamente.") + (enlaceSeguimiento ? "\\n\\nSigue el avance de tu pedido: " + enlaceSeguimiento : ""),
         data.order_id
           ? "Pedido #"+data.order_id
           : ""
@@ -2308,8 +2312,7 @@ async function procesarRegresoStripe(){
       mostrarResultado(
         "⏳",
         "Pago pendiente",
-        data.message ||
-        "Tu pedido fue registrado, pero el pago todavía aparece pendiente.",
+        (data.message || "Tu pedido fue registrado, pero el pago todavía aparece pendiente.") + (enlaceSeguimiento ? "\\n\\nSigue el avance de tu pedido: " + enlaceSeguimiento : ""),
         data.order_id
           ? "Pedido #"+data.order_id
           : ""
@@ -2329,6 +2332,7 @@ async function procesarRegresoStripe(){
         tiendaId
       );
 
+    localStorage.removeItem("ultimo_pedido_tienda");
     history.replaceState(
       {},
       document.title,
