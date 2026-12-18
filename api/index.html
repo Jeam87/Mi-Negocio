@@ -2104,6 +2104,9 @@ async function crearPedido(){
       "Comentarios: " + (comentarios || "Sin comentarios"),
       "Seguimiento del pedido: " + (data.tracking_url || "Consulta el estado contactando a la tienda.")
     ].join("\n");
+    if(data.modo_prueba){
+      ultimoMensajePedidoWhatsApp = "🧪 SIMULACIÓN DE PRUEBA — NO ES UN PEDIDO REAL\n\n" + ultimoMensajePedidoWhatsApp;
+    }
     localStorage.setItem("ultimo_pedido_whatsapp", ultimoMensajePedidoWhatsApp);
 
     /*
@@ -2159,8 +2162,10 @@ async function crearPedido(){
 
       mostrarResultado(
         "✅",
-        "Pedido recibido",
-        "Tu pedido quedó registrado. Puedes pagar en efectivo al recibirlo o recogerlo.\n\nSigue el avance aquí: " + (data.tracking_url || "Consulta el estado con la tienda."),
+        data.modo_prueba ? "Prueba completada" : "Pedido recibido",
+        data.modo_prueba
+          ? (data.mensaje || "Simulación completada. No se creó un pedido real.") + "\n\nEnlace de seguimiento de prueba: " + (data.tracking_url || "")
+          : "Tu pedido quedó registrado. Puedes pagar en efectivo al recibirlo o recogerlo.\n\nSigue el avance aquí: " + (data.tracking_url || "Consulta el estado con la tienda."),
         data.order_id
           ? "Pedido #"+data.order_id
           : ""
