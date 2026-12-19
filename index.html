@@ -2408,7 +2408,7 @@ window.marcarDeudaBorrada=function(id){
 <script src="/api/autoguardado"></script>
 </body></html>
 +n.toFixed(2);
-  el.innerHTML='<b>🛒 Tienda en línea · Resumen histórico</b><p class="mt-1">Pagados: '+pagados.length+' · '+dinero(suma(pagados))+'</p><p>Por cobrar: '+pendientes.length+' · '+dinero(suma(pendientes))+'</p><p class="opacity-70 mt-1">Consulta separada de los movimientos de caja; no se suman a los totales de arriba.</p>';
+  el.innerHTML='<b>🛒 Tienda en línea · Últimos 500 pedidos</b><p class="mt-1">Pagados: '+pagados.length+' · '+dinero(suma(pagados))+'</p><p>Por cobrar: '+pendientes.length+' · '+dinero(suma(pendientes))+'</p><p class="opacity-70 mt-1">Consulta separada de los movimientos de caja; no se suman a los totales de arriba.</p>';
  }catch(e){el.textContent='No se pudo consultar el resumen de tienda: '+(e.message||e);}
 }
 async function actualizarEstadoPedidoTienda(id,estado){
