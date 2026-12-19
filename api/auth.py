@@ -128,7 +128,8 @@ def pedidos_tienda_operation(handler, body):
             "store_orders?id=eq." + quote(order_id, safe="") +
             "&negocio_id=eq." + quote(negocio_id, safe="") +
             "&select=id,estado,estado_pago",
-            {"estado": estado, "updated_at": datetime.now(timezone.utc).isoformat()},
+            {"estado": estado, "updated_at": datetime.now(timezone.utc).isoformat(),
+             **({"entregado_at": datetime.now(timezone.utc).isoformat()} if estado == "entregado" else {})},
             "return=representation"
         )
         if not actualizado:
