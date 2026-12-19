@@ -1009,7 +1009,15 @@ function renderPedidosTienda(){
  if(!pedidosVisibles.length){el.innerHTML='<div class="text-center text-gray-400 text-[12px] py-6">'+(vistaPedidosTienda==='activos'?'No hay pedidos que necesiten atención.':vistaPedidosTienda==='historial'?'Todavía no hay pedidos entregados.':'No hay pedidos pendientes de cobro.')+'</div>';return;}
  const dinero=n=>'$'+(Number(n)||0).toFixed(2);
  const estadoLabel={pendiente:'Recibido',confirmado:'Recibido',recibido:'Recibido',preparando:'Preparando',en_camino:'En camino',entregado:'Entregado'};
- el.innerHTML=pedidosVisibles.map(p=>{
+ const grupos={};
+ if(vistaPedidosTienda==='historial'){
+  pedidosVisibles.forEach(p=>{
+   const fecha=p.entregado_at||p.created_at;
+   const dia=fecha?new Date(fecha).toLocaleDateString('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}):'Sin fecha';
+   (grupos[dia]||(grupos[dia]=[])).push(p);
+  });
+ }
+ const tarjetaPedido=p=>{
   const id=String(p.id||''),safeId=id.replace(/[^a-f0-9-]/gi,''),estado=estadoLabel[p.estado]||'Recibido';
   const pago=String(p.estado_pago||'pendiente').toLowerCase()==='pagado'?'Pagado':'Pendiente';
   const metodo=String(p.metodo_pago||'').toLowerCase()==='efectivo'?'Efectivo':'Stripe';
@@ -1024,14 +1032,20 @@ function renderPedidosTienda(){
   const controlEstado=vistaPedidosTienda==='historial'?'':'<label class="text-[10px] font-bold">Actualizar estado<select class="w-full border rounded-lg p-2 mt-1 text-[11px]" onchange="actualizarEstadoPedidoTienda(\''+safeId+'\',this.value)">'+options+'</select></label>';
   const controlPago=pago==='Pendiente'?'<button type="button" class="bg-green-600 text-white rounded-xl p-2 text-[10px] font-black" onclick="marcarPedidoPagado(\''+safeId+'\')">💵 Marcar como pagado</button>':'<span class="text-[10px] font-bold text-green-700">✓ Pago registrado</span>';
   return '<article class="border-2 border-cyan-100 rounded-2xl p-3 bg-white"><div class="flex justify-between items-start gap-2"><div><b class="text-[12px]">Pedido #'+escaparVenderTexto(id.slice(0,8))+'</b><p class="text-[9px] text-gray-500">'+escaparVenderTexto(f)+'</p></div><b class="text-[14px]">'+dinero(p.total)+'</b></div><div class="mt-2 text-[11px] space-y-1"><p><b>Cliente:</b> '+escaparVenderTexto(p.cliente_nombre||'')+'</p><p><b>Teléfono:</b> '+escaparVenderTexto(p.cliente_telefono||'')+'</p>'+(p.cliente_email?'<p><b>Correo:</b> '+escaparVenderTexto(p.cliente_email)+'</p>':'')+'<p><b>Entrega:</b> '+(p.tipo_entrega==='domicilio'?'Domicilio':'Recoger en tienda')+'</p>'+(p.direccion?'<p><b>Dirección / colonia:</b> '+escaparVenderTexto(p.direccion)+'</p>':'')+(p.referencia?'<p><b>Referencia:</b> '+escaparVenderTexto(p.referencia)+'</p>':'')+(p.fecha_entrega?'<p><b>Fecha:</b> '+escaparVenderTexto(p.fecha_entrega)+' '+escaparVenderTexto(p.hora_entrega||'')+'</p>':'')+(p.comentarios?'<p><b>Comentarios:</b> '+escaparVenderTexto(p.comentarios)+'</p>':'')+'</div><div class="mt-3 border-t pt-2">'+lineas+'</div><div class="flex justify-between items-center gap-2 mt-2 text-[11px]"><span>Pago: <b>'+pago+'</b> · '+metodo+'</span><span>Estado: <b>'+estado+'</b></span></div><div class="grid grid-cols-2 gap-2 mt-3">'+controlEstado+(wa?'<a class="bg-[#25D366] text-white rounded-xl p-2 text-center text-[10px] font-black self-end" target="_blank" rel="noopener" href="'+wa+'">💬 WhatsApp cliente</a>':'<span class="text-[9px] text-gray-400 self-end">Sin teléfono</span>')+'</div>'+(pago==='Pendiente'?'<div class="mt-2">'+controlPago+'</div>':'')+'</article>';
- }).join('');
+ };
+ if(vistaPedidosTienda==='historial'){
+  el.innerHTML=Object.keys(grupos).sort().reverse().map(dia=>{
+   const ps=grupos[dia],total=ps.reduce((a,p)=>a+(Number(p.total)||0),0),pagado=ps.filter(p=>String(p.estado_pago||'').toLowerCase()==='pagado').reduce((a,p)=>a+(Number(p.total)||0),0);
+   return '<section class="space-y-2"><div class="bg-gray-100 rounded-xl p-3 text-[12px]"><b>Fecha: '+escaparVenderTexto(dia)+'</b><p>'+ps.length+' pedido(s) · Total '+dinero(total)+' · Pagado '+dinero(pagado)+'</p></div>'+ps.map(tarjetaPedido).join('')+'</section>';
+  }).join('');
+ }else el.innerHTML=pedidosVisibles.map(tarjetaPedido).join('');
 }
 async function actualizarEstadoPedidoTienda(id,estado){
  try{
   const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'update',order_id:id,estado})});
   const j=await r.json().catch(()=>({ok:false,msg:'Respuesta no válida.'}));
   if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudo actualizar el pedido.');
-  const p=pedidosTiendaCache.find(x=>String(x.id)===String(id));if(p)p.estado=estado;
+  const p=pedidosTiendaCache.find(x=>String(x.id)===String(id));if(p)Object.assign(p,j.order||{estado});
   renderPedidosTienda();
  }catch(e){alert(e.message||e);cargarPedidosTienda();}
 }
