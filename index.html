@@ -1027,7 +1027,7 @@ function renderPedidosTienda(){
   const telWa=tel.length===10?'52'+tel:tel;
   const token=String(p.tracking_token||'').trim();
   const enlace=token?'https://mi-negocio-mauve.vercel.app/seguimiento.html?t='+encodeURIComponent(token):'';
-  const msg='Hola '+(p.cliente_nombre||'')+', te contactamos de '+(getEmp().nombre||'nuestro negocio')+' por tu pedido #'+id.slice(0,8)+'. Estado: '+estado.toLowerCase()+'.'+(enlace?'\\n\\nConsulta el seguimiento de tu pedido aquí:\\n'+enlace:'');
+  const msg='Hola '+(p.cliente_nombre||'')+', te contactamos de '+(getEmp().nombre||'nuestro negocio')+' por tu pedido #'+id.slice(0,8)+'. Estado: '+estado.toLowerCase()+'.'+(enlace?'\n\nConsulta el seguimiento de tu pedido aquí:\n'+enlace:'');
   const wa=telWa?'https://wa.me/'+telWa+'?text='+encodeURIComponent(msg):'';
   const f=p.created_at?new Date(p.created_at).toLocaleString('es-MX'):'';
   const options=['recibido','preparando','en_camino','entregado'].map(s=>'<option value="'+s+'" '+((p.estado===s||(['pendiente','confirmado'].includes(p.estado)&&s==='recibido'))?'selected':'')+'>'+({recibido:'Recibido',preparando:'Preparando',en_camino:'En camino',entregado:'Entregado'}[s])+'</option>').join('');
