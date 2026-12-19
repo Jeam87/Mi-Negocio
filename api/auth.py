@@ -115,6 +115,26 @@ def pedidos_tienda_operation(handler, body):
             order["items"] = por_pedido.get(str(order.get("id") or ""), [])
         return {"ok": True, "orders": orders}, 200
 
+    if action == "tracking-link":
+        import secrets
+        order_id = str(body.get("order_id") or "").strip()
+        if not order_id:
+            return {"ok": False, "msg": "Falta el identificador del pedido."}, 400
+        path = ("store_orders?id=eq." + quote(order_id, safe="") +
+                "&negocio_id=eq." + quote(negocio_id, safe=""))
+        rows = admin_rest("GET", path + "&select=id,tracking_token&limit=1")
+        if not rows:
+            return {"ok": False, "msg": "No encontramos ese pedido en tu negocio."}, 404
+        token = str(rows[0].get("tracking_token") or "").strip()
+        if not token:
+            admin_rest("PATCH", path + "&or=(tracking_token.is.null,tracking_token.eq.)&select=id,tracking_token",
+                       {"tracking_token": secrets.token_urlsafe(32)}, "return=representation")
+            rows = admin_rest("GET", path + "&select=tracking_token&limit=1")
+            token = str((rows[0] if rows else {}).get("tracking_token") or "").strip()
+        if not token:
+            return {"ok": False, "msg": "No se pudo generar el enlace."}, 500
+        return {"ok": True, "tracking_token": token}, 200
+
     if action == "update":
         order_id = str(body.get("order_id") or "").strip()
         estado = str(body.get("estado") or "").strip().lower()
