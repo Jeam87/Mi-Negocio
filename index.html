@@ -1051,7 +1051,11 @@ async function cargarResumenFinanzasTienda(){
   const pagados=pedidos.filter(p=>String(p.estado_pago||'').toLowerCase()==='pagado');
   const pendientes=pedidos.filter(p=>String(p.estado_pago||'').toLowerCase()!=='pagado');
   const suma=lista=>lista.reduce((a,p)=>a+(Number(p.total)||0),0);
-  const dinero=n=>'
+  const dinero=n=>'$'+n.toFixed(2);
+  el.textContent='Tienda en línea (últimos '+pedidos.length+' pedidos): pagados '+dinero(suma(pagados))+' · pendientes '+dinero(suma(pendientes))+'. Resumen separado de las ventas.';
+ }catch(e){el.textContent='No se pudo consultar la tienda: '+(e.message||e);}
+}
+async function actualizarEstadoPedidoTienda(id,estado){
  try{
   const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'update',order_id:id,estado})});
   const j=await r.json().catch(()=>({ok:false,msg:'Respuesta no válida.'}));
