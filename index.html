@@ -1000,7 +1000,7 @@ async function cargarPedidosTienda(){
 function cambiarVistaPedidosTienda(vista){if(['activos','historial','cobro'].includes(vista)){vistaPedidosTienda=vista;renderPedidosTienda();}}
 let calendarioTiendaMes='',calendarioTiendaDia='';
 function fechaHistorialTienda(p){
- const f=p.entregado_at||p.created_at;
+ const f=p.created_at||p.entregado_at;
  if(!f||isNaN(new Date(f).getTime()))return '';
  return new Date(f).toLocaleDateString('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'});
 }
@@ -1036,7 +1036,7 @@ function calendarioHistorialTienda(pedidos){
  const grupos={};
  if(vistaPedidosTienda==='historial'){
   pedidosVisibles.forEach(p=>{
-   const fecha=p.entregado_at||p.created_at;
+   const fecha=p.created_at||p.entregado_at;
    const dia=fecha?new Date(fecha).toLocaleDateString('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}):'Sin fecha';
    (grupos[dia]||(grupos[dia]=[])).push(p);
   });
