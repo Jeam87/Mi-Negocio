@@ -1020,7 +1020,7 @@ function renderCalendarioHistorialTienda(historial,diaPedido,fechaElegida){
  for(let n=1;n<=total;n++){
   const fecha=year+'-'+String(month).padStart(2,'0')+'-'+String(n).padStart(2,'0'),cantidad=conteo[fecha]||0,seleccionada=fecha===fechaElegida;
   const estilo=seleccionada?'bg-cyan-800 text-white border-cyan-900':cantidad?'bg-amber-200 text-amber-950 border-amber-400 font-black':'bg-white text-gray-700 border-gray-100';
-  celdas.push('<button type="button" onclick="seleccionarFechaHistorialTienda(\\''+fecha+'\\')" class="min-h-[43px] rounded-lg border flex flex-col items-center justify-center '+estilo+'"><span class="text-[11px]">'+n+'</span>'+(cantidad?'<span class="text-[9px] font-black">'+cantidad+'</span>':'')+'</button>');
+  celdas.push('<button type="button" onclick="seleccionarFechaHistorialTienda(&quot;'+fecha+'&quot;)" class="min-h-[43px] rounded-lg border flex flex-col items-center justify-center '+estilo+'"><span class="text-[11px]">'+n+'</span>'+(cantidad?'<span class="text-[9px] font-black">'+cantidad+'</span>':'')+'</button>');
  }
  dias.innerHTML=celdas.join('');
 }
