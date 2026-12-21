@@ -163,24 +163,15 @@ img { max-width: 100%; }
 <div id="venderInicio" class="mb-4">
  <div class="rounded-[24px] bg-gradient-to-r from-slate-900 to-slate-700 text-white p-4 shadow-lg"><h2 class="font-black text-[18px]">¿Qué deseas hacer?</h2><p class="text-[11px] text-white/70 mt-1">Elige una opción para continuar.</p></div>
  <div class="grid grid-cols-2 gap-3 mt-3">
-
   <button onclick="cmdAbrir()" class="col-span-2 bg-white border-2 border-emerald-300 rounded-2xl p-4 text-left shadow-sm min-h-[96px] flex items-center gap-3"><span class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-cart-shopping"></i></span><span><b class="block text-[15px]">Vender</b><small class="text-gray-500 text-[11px]">Pedidos, cuentas y venta directa</small></span></button>
   <button onclick="abrirSeccionVender('apartados')" class="bg-white border border-purple-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-box"></i></span><b class="block mt-3 text-[13px]">Apartados</b><small class="text-gray-500 text-[10px]">Consultar apartados</small></button>
   <button onclick="imprimirUltimoTicketDesdeVender()" class="bg-white border border-blue-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-print"></i></span><b class="block mt-3 text-[13px]">Imprimir tickets</b><small class="text-gray-500 text-[10px]">Último ticket generado</small></button>
   <button onclick="abrirSeccionVender('historial')" class="bg-white border border-sky-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-receipt"></i></span><b class="block mt-3 text-[13px]">Ventas realizadas</b><small class="text-gray-500 text-[10px]">Consulta los movimientos registrados</small></button>
   <button onclick="abrirSeccionVender('presupuestos')" class="bg-white border border-amber-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-file-invoice-dollar"></i></span><b class="block mt-3 text-[13px]">Presupuestos</b><small class="text-gray-500 text-[10px]">Guardados y pendientes</small></button>
-  <button onclick="abrirSeccionVender('tienda')" class="bg-white border-2 border-cyan-300 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-store"></i></span><b class="block mt-3 text-[13px]">Pedidos de tienda en línea</b><small class="text-gray-500 text-[10px]">Activos, historial y por cobrar</small></button>
+  <button onclick="abrirSeccionVender('pedidosTienda')" class="bg-white border-2 border-cyan-200 rounded-2xl p-4 text-left shadow-sm min-h-[112px]"><span class="w-11 h-11 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center text-2xl">🛍️</span><b class="block mt-3 text-[13px]">Pedidos de tienda</b><small class="text-gray-500 text-[10px]">Pedidos en línea y seguimiento</small></button>
  </div>
 <p class="text-center text-[11px] text-gray-500 mt-3">Vista anterior: <button onclick="abrirSeccionVender('nueva')" class="font-bold text-blue-700 underline">Nueva venta</button> · <button onclick="abrirSeccionVender('comandas')" class="font-bold text-blue-700 underline">Comandas</button></p>
 </div>
-<div id="venderPedidosTienda" class="hidden bg-white rounded-xl p-4 mb-3">
-<button onclick="abrirSeccionVender('inicio')">← Volver</button>
-<h3 class="font-black text-lg">Pedidos de tienda en línea</h3>
-<button onclick="cargarPedidosTienda()">↻ Actualizar</button>
-<div class="grid grid-cols-3 gap-2"><button onclick="vistaTienda='activos';renderPedidosTienda()">Activos</button><button onclick="vistaTienda='historial';renderPedidosTienda()">Historial</button><button onclick="vistaTienda='cobro';renderPedidosTienda()">Por cobrar</button></div>
-<p id="estadoPedidosTienda"></p><div class="border rounded-xl p-3 my-3">
-<div class="flex justify-between"><button onclick="moverCalPedidos(-1)">‹</button><b id="mesPedidosTienda"></b><button onclick="moverCalPedidos(1)">›</button></div>
-<div id="diasPedidosTienda" class="grid grid-cols-7 gap-1 mt-2"></div><p class="text-xs text-cyan-800 mt-2">● Azul turquesa: días con pedidos en línea</p><div class="flex gap-3 mt-2"><button onclick="seleccionarDiaPedidos('')">Todos</button><button onclick="seleccionarDiaPedidos(fechaPedidoLocal(new Date()))">Hoy</button></div></div><div id="listaPedidosTienda"></div></div>
 <div id="venderApartados" class="hidden bg-white rounded-[22px] p-4 shadow-sm mb-3"><button onclick="abrirSeccionVender('inicio')" class="text-[11px] font-bold text-blue-700 mb-3">← Volver a opciones</button><div class="flex items-center justify-between"><h3 class="font-black text-[16px]">📦 Apartados registrados</h3><button onclick="renderApartadosVender()" class="bg-gray-100 rounded-xl px-3 py-2 text-[11px] font-bold">↻</button></div><div id="listaApartadosVender" class="mt-3 space-y-2"></div></div>
 <div id="venderHistorial" class="hidden bg-white rounded-[22px] p-4 shadow-sm mb-3"><button onclick="abrirSeccionVender('inicio')" class="text-[11px] font-bold text-blue-700 mb-3">← Volver a opciones</button><div class="flex items-center justify-between"><div><h3 class="font-black text-[16px]">🧾 Ventas guardadas por turno</h3><p class="text-[10px] text-gray-500">Cada turno conserva sus ventas y horario de apertura y cierre.</p></div><button onclick="renderVentasVender()" class="bg-gray-100 rounded-xl px-3 py-2 text-[11px] font-bold">↻</button></div><div class="mt-3 rounded-2xl border bg-slate-50 p-3">
  <div class="flex items-center justify-between gap-2"><button onclick="moverCalendarioTurnos(-1)" class="bg-white border rounded-xl px-3 py-2 font-black">‹</button><div class="text-center"><b id="ventasTurnosMes" class="capitalize text-[13px]"></b><p class="text-[9px] text-gray-500">Selecciona un día para consultar sus turnos</p></div><button onclick="moverCalendarioTurnos(1)" class="bg-white border rounded-xl px-3 py-2 font-black">›</button></div>
@@ -189,6 +180,12 @@ img { max-width: 100%; }
  <div id="detalleDiaVentasTurnos" class="mt-3"></div>
  </div>
  <div id="listaVentasVender" class="hidden mt-3 space-y-2"></div></div>
+<div id="venderPedidosTienda" class="hidden bg-white rounded-[22px] p-4 shadow-sm mb-3 border-2 border-cyan-100">
+ <div class="flex justify-between items-center gap-2"><div><h3 class="font-black text-[16px]">🛍️ Pedidos de tienda en línea</h3><p class="text-[10px] text-gray-500">Pedidos guardados en la nube, sin duplicarlos como ventas cobradas.</p></div><button onclick="cargarPedidosTienda()" class="bg-cyan-50 rounded-xl px-3 py-2 text-[11px] font-bold">↻ Actualizar</button></div>
+ <div id="estadoPedidosTienda" class="mt-3 text-[11px] text-gray-500">Cargando pedidos...</div>
+ <div id="filtrosPedidosTienda" class="grid grid-cols-3 gap-2 mt-3"><button type="button" data-vista-pedidos="activos" onclick="cambiarVistaPedidosTienda(&quot;activos&quot;)" class="rounded-xl border px-2 py-2 text-[10px] font-black bg-cyan-700 text-white">Activos</button><button type="button" data-vista-pedidos="historial" onclick="cambiarVistaPedidosTienda(&quot;historial&quot;)" class="rounded-xl border px-2 py-2 text-[10px] font-black bg-gray-50 text-gray-700">Historial</button><button type="button" data-vista-pedidos="cobro" onclick="cambiarVistaPedidosTienda(&quot;cobro&quot;)" class="rounded-xl border px-2 py-2 text-[10px] font-black bg-gray-50 text-gray-700">Por cobrar</button></div>
+ <div id="listaPedidosTienda" class="mt-3 space-y-3"></div>
+</div>
 <div class="bg-white rounded-[20px] p-3 shadow-sm mb-3"><div class="flex justify-between items-center"><h3 class="font-black text-[13px]">Categorías <button type="button" class="mn-help" aria-label="Ayuda sobre categorías" title="Las categorías sirven para organizar y encontrar productos más rápido." onclick="alert('Categorías: agrupa productos similares para encontrarlos más rápido durante una venta.')">i</button></h3><button onclick="document.getElementById('boxNuevaCat').classList.toggle('hidden')" class="text-[10px] bg-black text-white px-3 py-1 rounded-full">+ Nueva</button></div><p class="text-[9px] text-gray-500 mt-1">Toca ✏️ en una categoría para cambiarle el nombre.</p><div id="filtrosCats" class="flex gap-2 mt-3 overflow-x-auto pb-2"></div>
 <div id="navegacionCatsVenta" class="mt-2"></div>
 <div id="subgruposCatsVenta" class="grid grid-cols-2 gap-2 mt-3"></div>
@@ -313,7 +310,7 @@ img { max-width: 100%; }
 <div class="mt-4 bg-yellow-50 border-2 border-yellow-300 rounded-xl p-2"><div class="flex items-center gap-2"><span class="text-[14px]">🔍</span><input id="buscInv" placeholder="Buscar producto..." class="flex-1 bg-transparent border-none outline-none font-bold text-[13px] p-2" oninput="renderInventarioMaster()"><button onclick="document.getElementById('buscInv').value=''; renderInventarioMaster();" class="bg-white border-2 border-black px-3 py-1 rounded-full text-[10px] font-black">X</button></div></div>
 <div id="listaInvMaster" class="mt-4"></div></div></div>
 
-<div id="tab-finanzas" class="p-3 hidden"><div class="bg-[#2D3748] rounded-[24px] p-4 text-white"><div class="flex justify-between items-center"><h2 class="font-black">📅 Finanzas</h2><div class="flex gap-2"><button onclick="openGasto()" class="bg-[#4FD1C5] text-black px-3 h-10 rounded-xl font-black text-[11px]">+ MOV</button><button onclick="abrirCierre()" class="bg-yellow-400 text-black px-3 h-10 rounded-xl font-black text-[11px]">📦 CIERRE</button></div></div><div id="topProductos" class="mt-3 bg-white/10 rounded-xl p-2 text-[11px]"></div><div class="grid grid-cols-3 gap-2 mt-3"><div class="bg-white/10 rounded-xl p-2 text-center"><p class="text-[9px] opacity-60">BALANCE</p><p class="font-black text-[14px]" id="fin-balance">$0</p></div><div class="bg-green-500/20 rounded-xl p-2 text-center"><p class="text-[9px]">ENTRADAS</p><p class="font-black text-[14px] text-green-300" id="fin-entradas">$0</p></div><div class="bg-red-500/20 rounded-xl p-2 text-center"><p class="text-[9px]">SALIDAS</p><p class="font-black text-[14px] text-red-300" id="fin-salidas">$0</p></div></div><div class="mt-3 grid grid-cols-4 gap-2"><div class="bg-white/10 rounded-xl p-2 text-center border border-white/20"><p class="text-[8px]">💵 EFEC</p><p class="font-black text-[12px] text-green-300" id="fin-efectivo">$0</p></div><div class="bg-white/10 rounded-xl p-2 text-center border border-white/20"><p class="text-[8px]">💳 TARJ</p><p class="font-black text-[12px] text-blue-300" id="fin-tarjeta">$0</p></div><div class="bg-white/10 rounded-xl p-2 text-center border border-white/20"><p class="text-[8px]">🏦 TRANS</p><p class="font-black text-[12px] text-yellow-300" id="fin-transf">$0</p></div><div class="bg-red-500/20 rounded-xl p-2 text-center border border-red-300"><p class="text-[8px]">📒 FIADO</p><p class="font-black text-[12px] text-red-300" id="fin-fiado">$0</p></div></div><div class="flex gap-2 mt-3"><button onclick="exportarMovimientos()" class="flex-1 bg-white text-black py-2 rounded-xl font-black text-[11px]">📊 Exportar movimientos</button></div><div class="mt-3 bg-white text-slate-900 rounded-2xl p-3"><h3 class="font-black">🛍️ Ventas en línea por día</h3><p class="text-xs">Pedidos del día seleccionado en el calendario de Finanzas. Este resumen no duplica el balance.</p><div id="finPedidosTienda"></div></div><div class="mt-4 bg-white text-slate-900 rounded-2xl p-3"><h3 class="font-black text-[13px]">📈 Reportes de ventas y ganancias</h3><p class="text-[10px] text-gray-500 mt-1">Consulta ventas cobradas y ventas a crédito/apartado sin duplicar abonos.</p><div class="mt-3"><select id="repPeriodo" onchange="cambiarPeriodoReporte(this.value)" class="w-full border rounded-lg p-2 text-[11px]"><option value="mes">Este mes</option><option value="hoy">Hoy</option><option value="semana">Esta semana</option><option value="anio">Este año</option><option value="anterior">Año pasado</option><option value="personalizado">Rango personalizado</option></select></div><div class="grid grid-cols-2 gap-2 mt-3"><label class="text-[10px] font-bold">Desde<input id="repDesde" type="date" class="w-full border rounded-lg p-2 mt-1"></label><label class="text-[10px] font-bold">Hasta<input id="repHasta" type="date" class="w-full border rounded-lg p-2 mt-1"></label></div><div class="mt-2"><label class="text-[10px] font-bold">Producto<select id="repProducto" class="w-full border rounded-lg p-2 mt-1"><option value="">Todos los productos</option></select></label></div><div class="flex gap-2 mt-3"><button onclick="aplicarReporteVentas()" class="flex-1 bg-slate-900 text-white rounded-lg py-2 text-[11px] font-black">Ver reporte</button><button onclick="exportarExcel()" class="flex-1 bg-emerald-600 text-white rounded-lg py-2 text-[11px] font-black">⬇️ Exportar Excel (CSV)</button></div><div id="reporteVentasResultado" class="mt-3"></div></div></div><div class="mt-3 bg-white rounded-[24px] p-4 shadow-sm"><div class="flex justify-between items-center"><button onclick="moverCal(-1)" class="w-9 h-9 bg-gray-100 rounded-full font-black"><</button><h3 id="calTitulo" class="font-black text-[14px]"></h3><button onclick="moverCal(1)" class="w-9 h-9 bg-gray-100 rounded-full font-black">></button></div><div id="calGrid" class="mt-4"></div></div><div id="desgloseDia" class="mt-3 bg-white rounded-[24px] p-4 shadow-sm border-2 border-black"><h3 class="font-black text-[13px]">Desglose <span id="fechaSelLabel"></span></h3><div id="flu-lista" class="mt-4 space-y-2"></div></div></div>
+<div id="tab-finanzas" class="p-3 hidden"><div class="bg-[#2D3748] rounded-[24px] p-4 text-white"><div class="flex justify-between items-center"><h2 class="font-black">📅 Finanzas</h2><div class="flex gap-2"><button onclick="openGasto()" class="bg-[#4FD1C5] text-black px-3 h-10 rounded-xl font-black text-[11px]">+ MOV</button><button onclick="abrirCierre()" class="bg-yellow-400 text-black px-3 h-10 rounded-xl font-black text-[11px]">📦 CIERRE</button></div></div><div id="resumenFinanzasTienda" class="mt-3 bg-white/10 rounded-xl p-3 text-[11px]">Consultando tienda en línea…</div><div id="topProductos" class="mt-3 bg-white/10 rounded-xl p-2 text-[11px]"></div><div class="grid grid-cols-3 gap-2 mt-3"><div class="bg-white/10 rounded-xl p-2 text-center"><p class="text-[9px] opacity-60">BALANCE</p><p class="font-black text-[14px]" id="fin-balance">$0</p></div><div class="bg-green-500/20 rounded-xl p-2 text-center"><p class="text-[9px]">ENTRADAS</p><p class="font-black text-[14px] text-green-300" id="fin-entradas">$0</p></div><div class="bg-red-500/20 rounded-xl p-2 text-center"><p class="text-[9px]">SALIDAS</p><p class="font-black text-[14px] text-red-300" id="fin-salidas">$0</p></div></div><div class="mt-3 grid grid-cols-4 gap-2"><div class="bg-white/10 rounded-xl p-2 text-center border border-white/20"><p class="text-[8px]">💵 EFEC</p><p class="font-black text-[12px] text-green-300" id="fin-efectivo">$0</p></div><div class="bg-white/10 rounded-xl p-2 text-center border border-white/20"><p class="text-[8px]">💳 TARJ</p><p class="font-black text-[12px] text-blue-300" id="fin-tarjeta">$0</p></div><div class="bg-white/10 rounded-xl p-2 text-center border border-white/20"><p class="text-[8px]">🏦 TRANS</p><p class="font-black text-[12px] text-yellow-300" id="fin-transf">$0</p></div><div class="bg-red-500/20 rounded-xl p-2 text-center border border-red-300"><p class="text-[8px]">📒 FIADO</p><p class="font-black text-[12px] text-red-300" id="fin-fiado">$0</p></div></div><div class="flex gap-2 mt-3"><button onclick="exportarMovimientos()" class="flex-1 bg-white text-black py-2 rounded-xl font-black text-[11px]">📊 Exportar movimientos</button></div><div class="mt-4 bg-white text-slate-900 rounded-2xl p-3"><h3 class="font-black text-[13px]">📈 Reportes de ventas y ganancias</h3><p class="text-[10px] text-gray-500 mt-1">Consulta ventas cobradas y ventas a crédito/apartado sin duplicar abonos.</p><div class="mt-3"><select id="repPeriodo" onchange="cambiarPeriodoReporte(this.value)" class="w-full border rounded-lg p-2 text-[11px]"><option value="mes">Este mes</option><option value="hoy">Hoy</option><option value="semana">Esta semana</option><option value="anio">Este año</option><option value="anterior">Año pasado</option><option value="personalizado">Rango personalizado</option></select></div><div class="grid grid-cols-2 gap-2 mt-3"><label class="text-[10px] font-bold">Desde<input id="repDesde" type="date" class="w-full border rounded-lg p-2 mt-1"></label><label class="text-[10px] font-bold">Hasta<input id="repHasta" type="date" class="w-full border rounded-lg p-2 mt-1"></label></div><div class="mt-2"><label class="text-[10px] font-bold">Producto<select id="repProducto" class="w-full border rounded-lg p-2 mt-1"><option value="">Todos los productos</option></select></label></div><div class="flex gap-2 mt-3"><button onclick="aplicarReporteVentas()" class="flex-1 bg-slate-900 text-white rounded-lg py-2 text-[11px] font-black">Ver reporte</button><button onclick="exportarExcel()" class="flex-1 bg-emerald-600 text-white rounded-lg py-2 text-[11px] font-black">⬇️ Exportar Excel (CSV)</button></div><div id="reporteVentasResultado" class="mt-3"></div></div></div><div class="mt-3 bg-white rounded-[24px] p-4 shadow-sm"><div class="flex justify-between items-center"><button onclick="moverCal(-1)" class="w-9 h-9 bg-gray-100 rounded-full font-black"><</button><h3 id="calTitulo" class="font-black text-[14px]"></h3><button onclick="moverCal(1)" class="w-9 h-9 bg-gray-100 rounded-full font-black">></button></div><div id="calGrid" class="mt-4"></div></div><div id="desgloseDia" class="mt-3 bg-white rounded-[24px] p-4 shadow-sm border-2 border-black"><h3 class="font-black text-[13px]">Desglose <span id="fechaSelLabel"></span></h3><div id="flu-lista" class="mt-4 space-y-2"></div></div></div>
 
 <div id="modalAgendarEntrega" class="hidden fixed inset-0 bg-black/70 z-[80] flex items-end justify-center"><div class="bg-white w-full max-w-md rounded-t-[28px] p-5 max-h-[90vh] overflow-y-auto">
 <h2 class="font-black text-[16px]">🚚 Agendar entrega</h2>
@@ -362,19 +359,115 @@ function getFechaSoloLocal(){ let now=new Date(); return `${now.getFullYear()}-$
 let vistaCal='mes', fechaVista=new Date(), fechaSel=getFechaSoloLocal(), metodoPagoSel='Efectivo';
 function setMetodoPago(m){ metodoPagoSel=m; document.getElementById('metodoPago').value=m; ['efectivo','tarjeta','transferencia','fiado','apartado'].forEach(x=>{ let b=document.getElementById('mp-'+x); if(!b) return; let sel = b.id=='mp-'+m.toLowerCase(); b.className= sel? 'py-3 rounded-xl border-2 font-black text-[12px] bg-black text-white border-black' : 'py-3 rounded-xl border-2 font-bold text-[12px] bg-white border-black'; }); document.getElementById('boxPagoEfectivo').classList.toggle('hidden', m=='Fiado'||m=='Apartado'); document.getElementById('boxFiado').classList.toggle('hidden',!(m=='Fiado'||m=='Apartado')); }
 function actualizarHora(){ let el=document.getElementById('horaActual'); if(el) el.innerText='🕒 '+getFechaLocal(); } setInterval(actualizarHora,1000);
+let mnRefreshPromise=null;
+async function renovarSesionCentral(tokenRechazado=''){
+ const leerSesionActual=()=>{
+  const access_token=localStorage.getItem('session_access_token')||'';
+  const refresh_token=localStorage.getItem('session_refresh_token')||'';
+  const expires_at=Number(localStorage.getItem('session_expires_at')||0);
+  return {access_token,refresh_token,expires_at,email:localStorage.getItem('session_email'),negocio_id:localStorage.getItem('session_negocio')};
+ };
+ const sesionUtil=(s)=>!!(s.access_token&&s.refresh_token&&s.expires_at>Date.now()+60000&&(!tokenRechazado||s.access_token!==tokenRechazado));
+ const ejecutar=async()=>{
+  let sesion=leerSesionActual();
+  if(sesionUtil(sesion))return sesion;
+  if(!sesion.refresh_token)throw new Error('No se encontró el comprobante de sesión. Inicia sesión nuevamente.');
+  const refreshUsado=sesion.refresh_token;
+  let rr,jj;
+  try{
+   rr=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refreshUsado})});
+   jj=await rr.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida al renovar la sesión.'}));
+  }catch(redError){
+   const otraSesion=leerSesionActual();
+   if(sesionUtil(otraSesion)&&otraSesion.refresh_token!==refreshUsado)return otraSesion;
+   throw redError;
+  }
+  if(!rr.ok||!jj.ok||!jj.access_token||!jj.refresh_token){
+   // Otra pestaña pudo consumir el token y guardar el nuevo par mientras esta petición esperaba.
+   const otraSesion=leerSesionActual();
+   if(sesionUtil(otraSesion)&&otraSesion.refresh_token!==refreshUsado)return otraSesion;
+   throw new Error(jj.msg||'No se pudo renovar la sesión. Inicia sesión nuevamente.');
+  }
+  localStorage.setItem('session_access_token',jj.access_token);
+  localStorage.setItem('session_refresh_token',jj.refresh_token);
+  localStorage.setItem('session_expires_at',String(jj.expires_at||0));
+  if(jj.email){currentUser=jj.email;localStorage.setItem('session_email',jj.email);}
+  if(jj.negocio_id){negocioId=jj.negocio_id;localStorage.setItem('session_negocio',jj.negocio_id);}
+  return jj;
+ };
+ const coordinadoSinWebLocks=async()=>{
+  const clave='mi-negocio-supabase-refresh-lock-v1';
+  const propietario='mn-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  const espera=(ms)=>new Promise(resolve=>setTimeout(resolve,ms));
+  const limite=Date.now()+30000;
+  while(Date.now()<limite){
+   const actual=leerSesionActual();
+   if(sesionUtil(actual))return actual;
+   let bloqueo=null;
+   try{bloqueo=JSON.parse(localStorage.getItem(clave)||'null');}catch(e){}
+   if(!bloqueo||!bloqueo.hasta||bloqueo.hasta<Date.now()){
+    try{
+     localStorage.setItem(clave,JSON.stringify({propietario,hasta:Date.now()+25000}));
+     await espera(100+Math.floor(Math.random()*100));
+     let confirmado=null;
+     try{confirmado=JSON.parse(localStorage.getItem(clave)||'null');}catch(e){}
+     if(confirmado&&confirmado.propietario===propietario){
+      try{return await ejecutar();}
+      finally{
+       let vigente=null;
+       try{vigente=JSON.parse(localStorage.getItem(clave)||'null');}catch(e){}
+       if(vigente&&vigente.propietario===propietario)localStorage.removeItem(clave);
+      }
+     }
+    }catch(e){
+     if(e&&e.message)throw e;
+    }
+   }
+   await espera(120+Math.floor(Math.random()*180));
+  }
+  // Última lectura: no volver a consumir un refresh token si otra pestaña ya lo renovó.
+  const final=leerSesionActual();
+  if(sesionUtil(final))return final;
+  throw new Error('La renovación está ocupada en otra ventana. Espera unos segundos e intenta guardar nuevamente.');
+ };
+ const coordinado=async()=>{
+  if(navigator.locks&&typeof navigator.locks.request==='function'){
+   return navigator.locks.request('mi-negocio-supabase-refresh-v1',ejecutar);
+  }
+  return coordinadoSinWebLocks();
+ };
+ if(mnRefreshPromise)return mnRefreshPromise;
+ mnRefreshPromise=coordinado();
+ try{return await mnRefreshPromise;}finally{mnRefreshPromise=null;}
+}
+async function authHeaders(extra={},forzarRenovacion=false,tokenRechazado=''){
+ let token=localStorage.getItem('session_access_token')||'';
+ const refresh=localStorage.getItem('session_refresh_token')||'';
+ const exp=Number(localStorage.getItem('session_expires_at')||0);
+ if(!token||!refresh)throw new Error('Tu sesión no está activa. Inicia sesión nuevamente.');
+ if(forzarRenovacion||!exp||exp<Date.now()+60000){
+  const jj=await renovarSesionCentral(tokenRechazado);
+  token=jj.access_token||localStorage.getItem('session_access_token')||'';
+ }
+ if(!token)throw new Error('No se pudo recuperar el acceso de tu sesión. Inicia sesión nuevamente.');
+ return Object.assign({},extra,{Authorization:'Bearer '+token});
+}
 function msgLogin(txt,ok){let el=document.getElementById('loginMsg'); el.innerText=txt; el.classList.remove('hidden'); el.className='mt-3 text-[11px] font-bold text-center p-2 rounded-xl '+(ok?'bg-green-100 text-green-700':'bg-red-100 text-red-700');}
 async function recuperarContrasena(){try{let e=document.getElementById('loginEmail').value.trim().toLowerCase();if(!e)return msgLogin('Primero escribe tu correo y después pulsa ¿OLVIDASTE TU CONTRASEÑA?',false);let r=await fetch('/api/recover-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e})});let j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'}));if(!r.ok||!j.ok)return msgLogin(j.msg||('No se pudo enviar el correo (HTTP '+r.status+')'),false);msgLogin('✅ Si el correo existe, recibirás un mensaje de Supabase para crear una nueva contraseña.',true);}catch(err){msgLogin('No se pudo solicitar la recuperación: '+(err.message||err),false);}}
 async function hacerRegistro(){try{let e=document.getElementById('loginEmail').value.trim().toLowerCase(); let p=document.getElementById('loginPass').value; if(!e||!p) return msgLogin('Pon correo y contraseña',false); if(p.length<6) return msgLogin('La contraseña debe tener al menos 6 caracteres.',false); let r=await fetch('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})}); let j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'})); if(!r.ok||!j.ok) return msgLogin(j.msg||('No se pudo registrar (HTTP '+r.status+')'),false); msgLogin('✅ Cuenta creada. Si Supabase pide confirmar tu correo, confírmalo y después pulsa ENTRAR.',true);}catch(err){msgLogin('Error de conexión con el servidor: '+(err.message||err),false);}}
-async function hacerLogin(){try{let e=document.getElementById('loginEmail').value.trim().toLowerCase(); let p=document.getElementById('loginPass').value; if(!e||!p) return msgLogin('Pon correo y contraseña',false); let r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})}); let j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'})); if(!r.ok||!j.ok) return msgLogin(j.msg||'No se pudo iniciar sesión',false); currentUser=e; negocioId=j.negocio_id; if(!negocioId) return msgLogin('No se recibió el identificador de tu cuenta.',false); localStorage.setItem('session_email',e); localStorage.setItem('session_negocio',negocioId); localStorage.setItem('session_access_token',j.access_token||''); localStorage.setItem('session_refresh_token',j.refresh_token||''); localStorage.setItem('session_expires_at',String(j.expires_at||0)); document.getElementById('userLabel').innerText=e; document.getElementById('loginScreen').classList.add('hidden'); showTab('inventario'); try{await cargarDeNube();}catch(loadErr){console.error(loadErr); alert('Entraste correctamente, pero no se pudieron cargar tus datos guardados. Puedes usar la app y después revisamos la conexión con la tabla respaldo.');} }catch(err){msgLogin('No se pudo iniciar sesión: '+(err.message||err),false);}}
-function cerrarSesion(){localStorage.removeItem('session_email'); localStorage.removeItem('session_negocio'); location.reload();}
+async function hacerLogin(){try{let e=document.getElementById('loginEmail').value.trim().toLowerCase(); let p=document.getElementById('loginPass').value; if(!e||!p) return msgLogin('Pon correo y contraseña',false); let r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:e,password:p})}); let j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'})); if(!r.ok||!j.ok) return msgLogin(j.msg||'No se pudo iniciar sesión',false); currentUser=j.email||e; negocioId=j.negocio_id; if(!negocioId||!j.access_token||!j.refresh_token) return msgLogin('No se recibió una sesión segura completa.',false); localStorage.setItem('session_email',currentUser); localStorage.setItem('session_negocio',negocioId); localStorage.setItem('session_access_token',j.access_token); localStorage.setItem('session_refresh_token',j.refresh_token); localStorage.setItem('session_expires_at',String(j.expires_at||0)); document.getElementById('userLabel').innerText=e; document.getElementById('loginScreen').classList.add('hidden'); showTab('inventario'); try{await cargarDeNube();}catch(loadErr){console.error(loadErr); alert('Entraste correctamente, pero no se pudieron cargar tus datos guardados. Puedes usar la app y después revisamos la conexión con la tabla respaldo.');} iniciarVigilanciaPedidos(); }catch(err){msgLogin('No se pudo iniciar sesión: '+(err.message||err),false);}}
+function cerrarSesion(){['session_email','session_negocio','session_access_token','session_refresh_token','session_expires_at'].forEach(k=>localStorage.removeItem(k));currentUser=null;negocioId=null;location.reload();}
 async function cargarDeNube(){
   if(!currentUser) return;
-  const res = await fetch('/api/load.py?user_id='+encodeURIComponent(currentUser));
+  const res = await fetch('/api/load.py',{headers:await authHeaders()});
   const txt = await res.text();
   let data;
-  try{ data = JSON.parse(txt); }catch{ console.log('Respuesta load.py:', txt.slice(0,200)); return; }
+  try{ data = JSON.parse(txt); }catch{ throw new Error('El servidor no devolvió una respuesta válida.'); }
+  if(!res.ok || !data.ok) throw new Error(data.msg||('No se pudieron cargar los datos (HTTP '+res.status+').'));
   if(data && data.data){
     for(let k in data.data){
+      // Nunca restaurar credenciales o contexto de autenticación desde el respaldo.
+      if(String(k).startsWith('session_')) continue;
       try{
         let nuevo=data.data[k];
         if(k==='productosV2'||k.startsWith('productosV2_')){
@@ -484,7 +577,7 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
   const payload = {};
   for(let i=0;i<localStorage.length;i++){
    const k=localStorage.key(i);
-   if(k &&!k.includes('@') &&!k.includes('userEmail')) payload[k]=localStorage.getItem(k);
+   if(k &&!k.includes('@') &&!k.includes('userEmail') &&!k.startsWith('session_')) payload[k]=localStorage.getItem(k);
   }
   // La tienda consulta la clave específica del negocio. Aseguramos que
   // la lista buena de productos se envíe tanto en la clave general como en la específica.
@@ -498,11 +591,16 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
    payload['productosV2_'+negocioId]=prodTexto;
   }
   await prepararProductosParaNube(payload);
-  const res = await fetch('/api/save.py?user_id='+encodeURIComponent(currentUser),{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body: JSON.stringify({user_id:currentUser,data:payload})
-  });
+  const saveUrl='/api/save.py?user_id='+encodeURIComponent(currentUser);
+  const saveBody=JSON.stringify({user_id:currentUser,data:payload});
+  let saveHeaders=await authHeaders({'Content-Type':'application/json'});
+  let res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
+  if(res.status===401){
+   const rechazado=(saveHeaders.Authorization||'').replace(/^Bearer\s+/i,'');
+   await renovarSesionCentral(rechazado);
+   saveHeaders=await authHeaders({'Content-Type':'application/json'});
+   res=await fetch(saveUrl,{method:'POST',headers:saveHeaders,body:saveBody});
+  }
   const txt = await res.text();
   let data;
   try{ data=JSON.parse(txt); }catch(e){ throw new Error('El servidor no devolvió JSON: '+txt.slice(0,150)); }
@@ -516,30 +614,25 @@ async function guardarEnNubeAuto(mostrarMensaje=false){
  }
  } 
 window.addEventListener('load', async ()=>{
-  let e=localStorage.getItem('session_email');
-  let n=localStorage.getItem('session_negocio');
-  if(e&&n){
-    document.getElementById('loginEmail').value=e;
-    currentUser=e;
-    negocioId=n;
+  const e=localStorage.getItem('session_email'),n=localStorage.getItem('session_negocio');
+  const token=localStorage.getItem('session_access_token'),rt=localStorage.getItem('session_refresh_token');
+  if(e&&n&&token&&rt){
+    document.getElementById('loginEmail').value=e;currentUser=e;negocioId=n;
     try{
+      // No consumir el refresh token al abrir la app si el access token aún es válido.
+      const exp=Number(localStorage.getItem('session_expires_at')||0);
+      if(!exp||exp<Date.now()+60000)await renovarSesionCentral();
+      const email=localStorage.getItem('session_email')||e;
+      currentUser=email;negocioId=localStorage.getItem('session_negocio')||n;
       await cargarDeNube();
-      document.getElementById('userLabel').innerText=e;
+      document.getElementById('userLabel').innerText=email;
       document.getElementById('loginScreen').classList.add('hidden');
       showTab('inventario');
+      iniciarVigilanciaPedidos();
     }catch(err){
-      console.log('Error cargando nube:', err);
-      // No borres sesión si es solo error de JSON/red
-      if(String(err.message).includes('not valid JSON') || String(err).includes('The page')){
-        document.getElementById('userLabel').innerText=e;
-        document.getElementById('loginScreen').classList.add('hidden');
-        showTab('inventario');
-        return;
-      }
-      localStorage.removeItem('session_email');
-      localStorage.removeItem('session_negocio');
-      currentUser=null; negocioId=null;
-      msgLogin('Tu sesión guardada no pudo cargarse: '+(err.message||err),false);
+      console.log('No se pudo restaurar la sesión:',err);
+      // No borrar tokens ni datos locales por un fallo transitorio de red/renovación.
+      msgLogin('No se pudo restaurar la sesión automáticamente. Puedes entrar con tu contraseña. '+(err.message||err),false);
     }
   }
 });
@@ -784,7 +877,7 @@ function addFijo(){ let n=document.getElementById('fijoNombre').value.trim(), m=
 function renderFijos(){ let f=getFijos(); let total=f.reduce((s,x)=>s+x.monto,0); document.getElementById('totalFijos').innerText=total.toFixed(0); let lotes=parseInt(localStorage.getItem('lotesMes_'+negocioId)||'30')||30; document.getElementById('lotesMes').value=lotes; window._costoFijoPorLote=lotes>0? total/lotes : 0; document.getElementById('listaFijos').innerHTML=f.map(x=>`<div class="flex justify-between bg-gray-50 p-3 rounded-xl border"><div><b class="text-[12px]">${x.nombre}</b><br><span class="text-[10px]">$${x.monto}/mes</span></div><button onclick="if(confirm('Borrar?')){setItem('gastosFijos',getFijos().filter(y=>y.id!='${x.id}')); renderFijos(); calc(); calc2();}" class="text-red-500 font-black">X</button></div>`).join(''); }
 
 function abrirSeccionVender(seccion){
- const ids=['venderInicio','venderApartados','venderHistorial','venderComandas','venderPresupuestos','venderPedidosTienda'];
+ const ids=['venderInicio','venderApartados','venderHistorial','venderPedidosTienda','venderComandas','venderPresupuestos'];
  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.classList.add('hidden');});
  const categorias=document.getElementById('filtrosCats')?.closest('.bg-white');
  const catalogo=document.getElementById('listaVenta');
@@ -795,13 +888,204 @@ function abrirSeccionVender(seccion){
  else if(seccion==='nueva'){
   [categorias,catalogo,carritoBox,presupuestos].forEach(el=>{if(el)el.classList.remove('hidden');});
   document.getElementById('filtrosCats')?.closest('.bg-white')?.scrollIntoView({behavior:'smooth',block:'start'});
- }else if(seccion==='tienda'){document.getElementById('venderPedidosTienda').classList.remove('hidden'); cargarPedidosTienda();}
- else if(seccion==='apartados'){document.getElementById('venderApartados')?.classList.remove('hidden');renderApartadosVender();}
+ }else if(seccion==='apartados'){document.getElementById('venderApartados')?.classList.remove('hidden');renderApartadosVender();}
  else if(seccion==='historial'){document.getElementById('venderHistorial')?.classList.remove('hidden');renderVentasVender();}
+  else if(seccion==='pedidosTienda'){document.getElementById('venderPedidosTienda')?.classList.remove('hidden');cargarPedidosTienda();}
  else if(seccion==='comandas'){document.getElementById('venderComandas')?.classList.remove('hidden');renderPedidosPendientes();}
  else if(seccion==='presupuestos'){document.getElementById('venderPresupuestos')?.classList.remove('hidden');renderPresupuestos();}
 }
 function escaparVenderTexto(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+let pedidosTiendaCache=[];
+let vistaPedidosTienda='activos';
+
+/* Alertas de pedidos: vigilancia aislada, sin intervenir el flujo de acceso ni los datos de ventas. */
+let vigilanciaPedidosActiva=false, vigilanciaPedidosOcupada=false, sonidoPedidosActivado=false, contextoAudioPedidos=null;
+function claveAlertasPedidos(k){return k+'_'+(negocioId||'sin-negocio');}
+function leerListaAlertasPedidos(k){try{const v=JSON.parse(localStorage.getItem(claveAlertasPedidos(k))||'[]');return Array.isArray(v)?v.map(String):[];}catch(e){return [];}}
+function guardarListaAlertasPedidos(k,v){try{localStorage.setItem(claveAlertasPedidos(k),JSON.stringify(v.slice(-200)));}catch(e){}}
+function pedidosPendientesAlerta(){return leerListaAlertasPedidos('pedidos_alertas_pendientes');}
+function pintarAvisoPedidos(){
+ let bar=document.getElementById('avisoPedidosNuevos');
+ if(!bar){
+  bar=document.createElement('div');bar.id='avisoPedidosNuevos';
+  bar.style.cssText='display:none;position:fixed;top:8px;left:8px;right:8px;z-index:9999;background:#b91c1c;color:white;padding:12px;border-radius:16px;box-shadow:0 5px 20px #0005;font: bold 13px Arial;align-items:center;gap:8px;flex-wrap:wrap';
+  const msg=document.createElement('span');msg.id='avisoPedidosTexto';msg.style.flex='1';
+  const abrir=document.createElement('button');abrir.type='button';abrir.textContent='VER PEDIDOS';abrir.style.cssText='background:white;color:#991b1b;padding:9px 12px;border-radius:10px;font-weight:900';abrir.onclick=()=>{showTab('vender');abrirSeccionVender('pedidosTienda');};
+  const activar=document.createElement('button');activar.type='button';activar.id='activarAvisosPedidosBtn';activar.textContent='ACTIVAR SONIDO';activar.style.cssText='background:#111827;color:white;padding:9px 12px;border-radius:10px;font-weight:900';activar.onclick=activarAvisosPedidos;
+  bar.append(msg,abrir,activar);document.body.appendChild(bar);
+ }
+ const ids=pedidosPendientesAlerta(),msg=document.getElementById('avisoPedidosTexto');
+ if(!ids.length){bar.style.display='none';return;}
+ if(msg)msg.textContent=ids.length===1?'¡Llegó un pedido nuevo!':'¡Llegaron '+ids.length+' pedidos nuevos!';
+ const btn=document.getElementById('activarAvisosPedidosBtn');if(btn)btn.style.display=sonidoPedidosActivado?'none':'inline-block';
+ bar.style.display='flex';
+}
+function sonarAvisoPedido(){
+ if(!sonidoPedidosActivado)return;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  if(!contextoAudioPedidos)contextoAudioPedidos=new AC();
+  if(contextoAudioPedidos.state==='suspended')contextoAudioPedidos.resume();
+  const c=contextoAudioPedidos,o=c.createOscillator(),g=c.createGain();
+  o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0.0001,c.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.18,c.currentTime+0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001,c.currentTime+0.35);
+  o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+0.36);
+ }catch(e){console.log('Aviso sonoro no disponible:',e);}
+}
+async function activarAvisosPedidos(){
+ try{
+  sonidoPedidosActivado=true;localStorage.setItem(claveAlertasPedidos('pedidos_alertas_sonido'),'1');
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){contextoAudioPedidos=new AC();await contextoAudioPedidos.resume();sonarAvisoPedido();}
+  let permiso='no disponible';
+  if('Notification'in window){const p=await Notification.requestPermission();permiso=p==='granted'?'permitidas':(p==='denied'?'bloqueadas':'no concedidas');}
+  const btn=document.getElementById('activarAvisosPedidosBtn');if(btn)btn.style.display='none';
+  const msg=document.getElementById('avisoPedidosTexto');if(msg)msg.textContent+=' · Sonido activado; notificaciones '+permiso+'.';
+ }catch(e){console.log('No se pudieron activar los avisos:',e);}
+}
+function avisarPedidoNuevo(p){
+ sonarAvisoPedido();
+ if('Notification'in window&&Notification.permission==='granted'){
+  try{const n=new Notification('¡Nuevo pedido en Mi Negocio!',{body:'Pedido #'+String(p.id||'').slice(0,8)+' · '+String(p.cliente_nombre||'Cliente')});n.onclick=()=>{window.focus();showTab('vender');abrirSeccionVender('pedidosTienda');n.close();};}catch(e){}
+ }
+}
+async function revisarPedidosNuevos(){
+ if(vigilanciaPedidosOcupada||!currentUser||!negocioId)return;
+ vigilanciaPedidosOcupada=true;
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'list'})});
+  const j=await r.json().catch(()=>({ok:false}));
+  if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudieron revisar los pedidos.');
+  const pedidos=Array.isArray(j.orders)?j.orders:[],ids=pedidos.map(p=>String(p.id||'')).filter(Boolean);
+  const conocidos=leerListaAlertasPedidos('pedidos_alertas_conocidos');
+  const pendientes=new Set(pedidosPendientesAlerta());
+  const baseKey=claveAlertasPedidos('pedidos_alertas_inicializados');
+  if(localStorage.getItem(baseKey)!=='1'){
+   guardarListaAlertasPedidos('pedidos_alertas_conocidos',ids);
+   localStorage.setItem(baseKey,'1');pintarAvisoPedidos();return;
+  }
+  const activos=pedidos.filter(p=>['pendiente','confirmado','recibido',''].includes(String(p.estado||'').toLowerCase()));
+  const activosIds=new Set(activos.map(p=>String(p.id)));
+  for(const p of activos){const id=String(p.id);if(id&&!conocidos.includes(id)){pendientes.add(id);avisarPedidoNuevo(p);}}
+  for(const id of Array.from(pendientes)){if(!activosIds.has(id))pendientes.delete(id);}
+  guardarListaAlertasPedidos('pedidos_alertas_pendientes',Array.from(pendientes));
+  guardarListaAlertasPedidos('pedidos_alertas_conocidos',[...conocidos,...ids]);
+  pintarAvisoPedidos();
+ }catch(e){console.log('Vigilancia de pedidos:',e.message||e);}
+ finally{vigilanciaPedidosOcupada=false;}
+}
+function iniciarVigilanciaPedidos(){
+ if(vigilanciaPedidosActiva||!currentUser||!negocioId)return;
+ vigilanciaPedidosActiva=true;
+ sonidoPedidosActivado=localStorage.getItem(claveAlertasPedidos('pedidos_alertas_sonido'))==='1';
+ revisarPedidosNuevos();setInterval(revisarPedidosNuevos,20000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisarPedidosNuevos();});
+}
+
+async function cargarPedidosTienda(){
+ const estado=document.getElementById('estadoPedidosTienda'),lista=document.getElementById('listaPedidosTienda');
+ if(!estado||!lista)return;
+ estado.textContent='Consultando pedidos guardados...';
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'list'})});
+  const j=await r.json().catch(()=>({ok:false,msg:'El servidor no devolvió una respuesta válida.'}));
+  if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudieron consultar los pedidos.');
+  pedidosTiendaCache=Array.isArray(j.orders)?j.orders:[];
+  estado.textContent=pedidosTiendaCache.length+' pedido(s) consultados. La entrega y el pago se controlan por separado.';
+  renderPedidosTienda();
+ }catch(e){estado.textContent='No se pudieron cargar los pedidos: '+(e.message||e);lista.innerHTML='';}
+}
+function cambiarVistaPedidosTienda(vista){if(['activos','historial','cobro'].includes(vista)){vistaPedidosTienda=vista;renderPedidosTienda();}}
+function renderPedidosTienda(){
+ const el=document.getElementById('listaPedidosTienda');if(!el)return;
+ const entregado=p=>String(p.estado||'').toLowerCase()==='entregado';
+ const activos=pedidosTiendaCache.filter(p=>!entregado(p)),historial=pedidosTiendaCache.filter(entregado),porCobrar=pedidosTiendaCache.filter(p=>String(p.estado_pago||'pendiente').toLowerCase()!=='pagado');
+ const filtros=document.getElementById('filtrosPedidosTienda');
+ if(filtros)filtros.querySelectorAll('[data-vista-pedidos]').forEach(b=>{const v=b.dataset.vistaPedidos,n={activos:activos.length,historial:historial.length,cobro:porCobrar.length}[v];b.textContent=({activos:'Activos',historial:'Historial',cobro:'Por cobrar'}[v])+' ('+n+')';b.className='rounded-xl border px-2 py-2 text-[10px] font-black '+(v===vistaPedidosTienda?'bg-cyan-700 text-white border-cyan-700':'bg-gray-50 text-gray-700 border-gray-200');});
+ if(!pedidosTiendaCache.length){el.innerHTML='<div class="text-center text-gray-400 text-[12px] py-6">Todavía no hay pedidos de la tienda en línea.</div>';return;}
+ const pedidosVisibles=vistaPedidosTienda==='historial'?historial:(vistaPedidosTienda==='cobro'?porCobrar:activos);
+ if(!pedidosVisibles.length){el.innerHTML='<div class="text-center text-gray-400 text-[12px] py-6">'+(vistaPedidosTienda==='activos'?'No hay pedidos que necesiten atención.':vistaPedidosTienda==='historial'?'Todavía no hay pedidos entregados.':'No hay pedidos pendientes de cobro.')+'</div>';return;}
+ const dinero=n=>'$'+(Number(n)||0).toFixed(2);
+ const estadoLabel={pendiente:'Recibido',confirmado:'Recibido',recibido:'Recibido',preparando:'Preparando',en_camino:'En camino',entregado:'Entregado'};
+ const grupos={};
+ if(vistaPedidosTienda==='historial'){
+  pedidosVisibles.forEach(p=>{
+   const fecha=p.entregado_at||p.created_at;
+   const dia=fecha?new Date(fecha).toLocaleDateString('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}):'Sin fecha';
+   (grupos[dia]||(grupos[dia]=[])).push(p);
+  });
+ }
+ const tarjetaPedido=p=>{
+  const id=String(p.id||''),safeId=id.replace(/[^a-f0-9-]/gi,''),estado=estadoLabel[p.estado]||'Recibido';
+  const pago=String(p.estado_pago||'pendiente').toLowerCase()==='pagado'?'Pagado':'Pendiente';
+  const metodo=String(p.metodo_pago||'').toLowerCase()==='efectivo'?'Efectivo':'Stripe';
+  const items=Array.isArray(p.items)?p.items:[];
+  const lineas=items.map(i=>'<div class="flex justify-between gap-2 text-[11px] py-1 border-b border-gray-100"><span>'+escaparVenderTexto((i.nombre||'Producto')+' × '+(i.cantidad||1))+'</span><b>'+dinero(i.subtotal)+'</b></div>').join('');
+  const tel=String(p.cliente_telefono||'').replace(/\D/g,'');
+  const telWa=tel.length===10?'52'+tel:tel;
+  const token=String(p.tracking_token||'').trim();
+  const enlace=token?'https://mi-negocio-mauve.vercel.app/seguimiento.html?t='+encodeURIComponent(token):'';
+  const msg='Hola '+(p.cliente_nombre||'')+', te contactamos de '+(getEmp().nombre||'nuestro negocio')+' por tu pedido #'+id.slice(0,8)+'. Estado: '+estado.toLowerCase()+'.'+(enlace?'\n\nConsulta el seguimiento de tu pedido aquí:\n'+enlace:'');
+  const wa=telWa?'https://wa.me/'+telWa+'?text='+encodeURIComponent(msg):'';
+  const f=p.created_at?new Date(p.created_at).toLocaleString('es-MX'):'';
+  const options=['recibido','preparando','en_camino','entregado'].map(s=>'<option value="'+s+'" '+((p.estado===s||(['pendiente','confirmado'].includes(p.estado)&&s==='recibido'))?'selected':'')+'>'+({recibido:'Recibido',preparando:'Preparando',en_camino:'En camino',entregado:'Entregado'}[s])+'</option>').join('');
+  const controlEstado=vistaPedidosTienda==='historial'?'':'<label class="text-[10px] font-bold">Actualizar estado<select class="w-full border rounded-lg p-2 mt-1 text-[11px]" onchange="actualizarEstadoPedidoTienda(\''+safeId+'\',this.value)">'+options+'</select></label>';
+  const controlPago=pago==='Pendiente'?'<button type="button" class="bg-green-600 text-white rounded-xl p-2 text-[10px] font-black" onclick="marcarPedidoPagado(\''+safeId+'\')">💵 Marcar como pagado</button>':'<span class="text-[10px] font-bold text-green-700">✓ Pago registrado</span>';
+  const controlSeguimiento=enlace?'<a target="_blank" rel="noopener" class="block mt-2 text-blue-700 underline text-[12px] font-bold" href="'+enlace+'">🔗 Ver seguimiento del cliente</a>':'<button type="button" class="mt-2 text-blue-700 underline text-[12px] font-bold" onclick="generarSeguimientoPedido(\''+safeId+'\')">🔗 Generar enlace de seguimiento</button>';
+  return '<article class="border-2 border-cyan-100 rounded-2xl p-3 bg-white"><div class="flex justify-between items-start gap-2"><div><b class="text-[12px]">Pedido #'+escaparVenderTexto(id.slice(0,8))+'</b><p class="text-[9px] text-gray-500">'+escaparVenderTexto(f)+'</p></div><b class="text-[14px]">'+dinero(p.total)+'</b></div><div class="mt-2 text-[11px] space-y-1"><p><b>Cliente:</b> '+escaparVenderTexto(p.cliente_nombre||'')+'</p><p><b>Teléfono:</b> '+escaparVenderTexto(p.cliente_telefono||'')+'</p>'+(p.cliente_email?'<p><b>Correo:</b> '+escaparVenderTexto(p.cliente_email)+'</p>':'')+'<p><b>Entrega:</b> '+(p.tipo_entrega==='domicilio'?'Domicilio':'Recoger en tienda')+'</p>'+(p.direccion?'<p><b>Dirección / colonia:</b> '+escaparVenderTexto(p.direccion)+'</p>':'')+(p.referencia?'<p><b>Referencia:</b> '+escaparVenderTexto(p.referencia)+'</p>':'')+(p.fecha_entrega?'<p><b>Fecha:</b> '+escaparVenderTexto(p.fecha_entrega)+' '+escaparVenderTexto(p.hora_entrega||'')+'</p>':'')+(p.comentarios?'<p><b>Comentarios:</b> '+escaparVenderTexto(p.comentarios)+'</p>':'')+'</div><div class="mt-3 border-t pt-2">'+lineas+'</div><div class="flex justify-between items-center gap-2 mt-2 text-[11px]"><span>Pago: <b>'+pago+'</b> · '+metodo+'</span><span>Estado: <b>'+estado+'</b></span></div><div class="grid grid-cols-2 gap-2 mt-3">'+controlEstado+(wa?'<a class="bg-[#25D366] text-white rounded-xl p-2 text-center text-[10px] font-black self-end" target="_blank" rel="noopener" href="'+wa+'">💬 WhatsApp cliente</a>':'<span class="text-[9px] text-gray-400 self-end">Sin teléfono</span>')+'</div>'+controlSeguimiento+(pago==='Pendiente'?'<div class="mt-2">'+controlPago+'</div>':'')+'</article>';
+ };
+ if(vistaPedidosTienda==='historial'){
+  el.innerHTML=Object.keys(grupos).sort().reverse().map(dia=>{
+   const ps=grupos[dia],total=ps.reduce((a,p)=>a+(Number(p.total)||0),0),pagado=ps.filter(p=>String(p.estado_pago||'').toLowerCase()==='pagado').reduce((a,p)=>a+(Number(p.total)||0),0);
+   return '<section class="space-y-2"><div class="bg-gray-100 rounded-xl p-3 text-[12px]"><b>Fecha: '+escaparVenderTexto(dia)+'</b><p>'+ps.length+' pedido(s) · Total '+dinero(total)+' · Pagado '+dinero(pagado)+'</p></div>'+ps.map(tarjetaPedido).join('')+'</section>';
+  }).join('');
+ }else el.innerHTML=pedidosVisibles.map(tarjetaPedido).join('');
+}
+async function generarSeguimientoPedido(id){
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'tracking-link',order_id:id})});
+  const j=await r.json();
+  if(!r.ok||!j.ok||!j.tracking_token)throw Error(j.msg||'No se pudo generar el enlace.');
+  await cargarPedidosTienda();
+ }catch(e){alert(e.message||'No se pudo generar el enlace.');}
+}
+// Resumen independiente: consulta los pedidos originales, sin crear ventas duplicadas.
+async function cargarResumenFinanzasTienda(){
+ const el=document.getElementById('resumenFinanzasTienda');if(!el)return;
+ el.textContent='Consultando tienda en línea…';
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'list'})});
+  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudo consultar la tienda.');
+  const pedidos=Array.isArray(j.orders)?j.orders:[];
+  const pagados=pedidos.filter(p=>String(p.estado_pago||'').toLowerCase()==='pagado');
+  const pendientes=pedidos.filter(p=>String(p.estado_pago||'').toLowerCase()!=='pagado');
+  const suma=lista=>lista.reduce((a,p)=>a+(Number(p.total)||0),0);
+  const dinero=n=>'$'+n.toFixed(2);
+  el.textContent='Tienda en línea (últimos '+pedidos.length+' pedidos): pagados '+dinero(suma(pagados))+' · pendientes '+dinero(suma(pendientes))+'. Resumen separado de las ventas.';
+ }catch(e){el.textContent='No se pudo consultar la tienda: '+(e.message||e);}
+}
+async function actualizarEstadoPedidoTienda(id,estado){
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'update',order_id:id,estado})});
+  const j=await r.json().catch(()=>({ok:false,msg:'Respuesta no válida.'}));
+  if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudo actualizar el pedido.');
+  const p=pedidosTiendaCache.find(x=>String(x.id)===String(id));if(p)Object.assign(p,j.order||{estado});
+  renderPedidosTienda();
+ }catch(e){alert(e.message||e);cargarPedidosTienda();}
+}
+async function marcarPedidoPagado(id){
+ if(!confirm('¿Confirmas que ya recibiste el pago completo de este pedido?'))return;
+ try{
+  const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await authHeaders({'Content-Type':'application/json'}),body:JSON.stringify({action:'mark-paid',order_id:id})});
+  const j=await r.json().catch(()=>({ok:false,msg:'Respuesta no válida.'}));
+  if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudo registrar el pago.');
+  const p=pedidosTiendaCache.find(x=>String(x.id)===String(id));if(p)p.estado_pago='pagado';
+  renderPedidosTienda();
+ }catch(e){alert(e.message||e);cargarPedidosTienda();}
+}
+
 function renderApartadosVender(){
  const el=document.getElementById('listaApartadosVender');if(!el)return;
  const arr=getDeudas().filter(d=>String(d.tipo||'').toLowerCase()==='apartado').slice().reverse();
@@ -854,7 +1138,7 @@ function imprimirUltimoTicketDesdeVender(){
  if(!ultimoTicket||!contenido||!contenido.innerHTML.trim()){alert('Aún no hay un ticket generado. Realiza una venta e imprime el ticket desde la pantalla de cobro.');return;}
  imprimirTicket();
 }
-function showTab(t){ ['costos','vender','entregas','inventario','finanzas','clientes','config','proveedores'].forEach(x=>{ let el=document.getElementById('tab-'+x); if(el) el.classList.toggle('hidden',x!=t); }); if(t=='costos'){ renderFijos(); renderInventario(); } if(t=='vender'){ renderVenta(); renderCarrito(); renderClientes(); renderInventarioMaster(); renderCategoriasVenta(); renderPresupuestos(); renderPedidosPendientes(); abrirSeccionVender('inicio'); let fe=document.getElementById('ventaFechaEntrega'); if(fe) fe.min=fechaLocalISO(0); } if(t=='entregas'){ cargarEntregas(); } if(t=='inventario') renderInventarioMaster(); if(t=='clientes') renderClientes(); if(t=='finanzas'){ renderCalendario(); cargarFinanzasTienda(); } if(t=='config') cargarEmpresa(); if(t=='proveedores') renderProveedores(); actualizarFondo(); }
+function showTab(t){ ['costos','vender','entregas','inventario','finanzas','clientes','config','proveedores'].forEach(x=>{ let el=document.getElementById('tab-'+x); if(el) el.classList.toggle('hidden',x!=t); }); if(t=='costos'){ renderFijos(); renderInventario(); } if(t=='vender'){ renderVenta(); renderCarrito(); renderClientes(); renderInventarioMaster(); renderCategoriasVenta(); renderPresupuestos(); renderPedidosPendientes(); abrirSeccionVender('inicio'); let fe=document.getElementById('ventaFechaEntrega'); if(fe) fe.min=fechaLocalISO(0); } if(t=='entregas'){ cargarEntregas(); } if(t=='inventario') renderInventarioMaster(); if(t=='clientes') renderClientes(); if(t=='finanzas'){ renderCalendario(); cargarResumenFinanzasTienda(); } if(t=='config') cargarEmpresa(); if(t=='proveedores') renderProveedores(); actualizarFondo(); }
 function setCrear(v){
  document.getElementById('crear-menu').classList.toggle('hidden',v!='menu');
  document.getElementById('crear-base').classList.toggle('hidden',v!='base');
@@ -1101,7 +1385,7 @@ function abrirVentanaImpresionTicket(contenidoHTML){
     return;
   }
   w.document.open();
-  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Imprimir ticket</title><style>@page{size:58mm auto;margin:2mm}html,body{width:58mm;margin:0;padding:0}body{font-family:Arial, sans-serif;font-size:11px;color:#000}#ticketPrint{width:54mm;margin:0 auto;overflow-wrap:anywhere}img{max-width:48mm;height:auto}@media print{html,body{width:58mm}#ticketPrint{width:54mm}}</style></head><body><main id="ticketPrint">'+contenidoHTML+'</main><script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250);};<\\/script></body></html>');
+  w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Imprimir ticket</title><style>@page{size:58mm auto;margin:2mm}html,body{width:58mm;margin:0;padding:0}body{font-family:Arial, sans-serif;font-size:11px;color:#000}#ticketPrint{width:54mm;margin:0 auto;overflow-wrap:anywhere}img{max-width:48mm;height:auto}@media print{html,body{width:58mm}#ticketPrint{width:54mm}}</style></head><body><main id="ticketPrint">'+contenidoHTML+'</main><script>window.onload=function(){setTimeout(function(){window.focus();window.print();},250);};<\/script></body></html>');
   w.document.close();
 }
 function enviarWhatsAppTicket(esPrueba){ if(!ultimoTicket && esPrueba){ actualizarVistaTicket(); ultimoTicket={fechaStr:getFechaLocal(),items:[{nombre:'Ejemplo',qty:2,venta:57}],total:114,cliente:'Mostrador',vendedor:currentUser, metodoPago:'Efectivo'}; } if(!ultimoTicket) return; let texto=generarTextoWhatsApp(ultimoTicket); let tel=prompt('WhatsApp cliente:'); if(!tel) return; tel=tel.replace(/\\D/g,''); if(tel.length==10) tel='52'+tel; window.open(`https://wa.me/${tel}?text=${encodeURIComponent(texto)}`,'_blank'); }
@@ -1770,7 +2054,7 @@ function setVistaCal(v){ vistaCal=v; renderCalendario(); }
 function moverCal(dir){ fechaVista.setMonth(fechaVista.getMonth()+dir); renderCalendario(); }
 function seleccionarDia(f){ fechaSel=f; renderCalendario(); }
 function renderCalendario(){ let facts=getFacts(); let y=fechaVista.getFullYear(), m=fechaVista.getMonth(); document.getElementById('calTitulo').innerText=fechaVista.toLocaleDateString('es-MX',{month:'long',year:'numeric'}); let primerDia=new Date(y,m,1).getDay(); let diasMes=new Date(y,m+1,0).getDate(); let html='<div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-gray-400"><div>D</div><div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div></div><div class="grid grid-cols-7 gap-1 mt-2">'; for(let i=0;i<primerDia;i++) html+='<div></div>'; for(let d=1;d<=diasMes;d++){ let fechaStr=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; let diaFacts=facts.filter(f=>f.fecha==fechaStr); let ent=diaFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0); let esSel=fechaStr==fechaSel; html+=`<button onclick="seleccionarDia('${fechaStr}')" class="aspect-square rounded-xl p-1 flex flex-col items-center justify-center border-2 ${esSel?'bg-black text-white':'bg-gray-50'}"><span class="font-black text-[13px]">${d}</span>${diaFacts.length? `<span class="text-[8px] text-green-600">$${ent.toFixed(2)}</span>`:''}</button>`; } html+='</div>'; document.getElementById('calGrid').innerHTML=html; let mesFacts=facts.filter(f=>{ let fd=new Date(f.fecha+'T12:00:00'); return fd.getMonth()==m && fd.getFullYear()==y; }); document.getElementById('fin-balance').innerText='$'+(mesFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0)-mesFacts.filter(f=>f.tipo=='salida').reduce((s,f)=>s+f.monto,0)).toFixed(2); document.getElementById('fin-entradas').innerText='$'+mesFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-salidas').innerText='$'+mesFacts.filter(f=>f.tipo=='salida').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-efectivo').innerText='$'+mesFacts.filter(f=>f.tipo=='entrada' && (f.metodoPago||'Efectivo')=='Efectivo').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-tarjeta').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Tarjeta').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-transf').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Transferencia').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-fiado').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Fiado').reduce((s,f)=>s+f.monto,0).toFixed(2); let ventasProd={}; mesFacts.filter(f=>f.tipo=='entrada').forEach(f=>{ let match=(f.concepto.match(/Venta: (.*?)(\\||$)/)||[])[1]; if(match){ ventasProd[match]=(ventasProd[match]||0)+1; } }); let topProd=Object.entries(ventasProd).sort((a,b)=>b[1]-a[1]).slice(0,3); let topEl=document.getElementById('topProductos'); if(topEl) topEl.innerHTML=topProd.length? '<b>🔥 Más vendidos:</b><br>'+topProd.map(p=>`${p[0]} (${p[1]})`).join(' • ') : 'Sin ventas aún'; renderDesgloseDia(fechaSel); }
-function renderDesgloseDia(fechaStr){ if(typeof pintarFinPedidos==='function')pintarFinPedidos(fechaStr); let facts=getFacts().filter(f=>f.fecha==fechaStr); document.getElementById('fechaSelLabel').innerText=fechaStr; document.getElementById('flu-lista').innerHTML=facts.slice().reverse().map(f=>`<div class="flex justify-between p-3 bg-gray-50 rounded-xl border"><div><b class="text-[12px]">${f.concepto}</b><br><span class="text-[10px] text-gray-500">${f.fechaHora}</span></div><span class="${f.tipo=='entrada'?'text-green-600':'text-red-500'} font-black">$${f.monto.toFixed(2)}</span></div>`).join('')||'<p class="text-center text-gray-400">Sin movimientos</p>'; }
+function renderDesgloseDia(fechaStr){ let facts=getFacts().filter(f=>f.fecha==fechaStr); document.getElementById('fechaSelLabel').innerText=fechaStr; document.getElementById('flu-lista').innerHTML=facts.slice().reverse().map(f=>`<div class="flex justify-between p-3 bg-gray-50 rounded-xl border"><div><b class="text-[12px]">${f.concepto}</b><br><span class="text-[10px] text-gray-500">${f.fechaHora}</span></div><span class="${f.tipo=='entrada'?'text-green-600':'text-red-500'} font-black">$${f.monto.toFixed(2)}</span></div>`).join('')||'<p class="text-center text-gray-400">Sin movimientos</p>'; }
 function actualizarClienteTicket(){ let sel=document.getElementById('selCliente'); if(!sel) return; let opt=sel.options[sel.selectedIndex]; let nombre=opt? (opt.getAttribute('data-nombre')||opt.text) : 'Mostrador'; let el=document.getElementById('cobroClienteNombre'); if(el) el.innerText=nombre; }
 
   // === PARCHE NUBE - NO BORRA NADA, SOLO AGREGA ===
@@ -1780,7 +2064,7 @@ async function cargarNubeAuto(){
   if(!email){ alert('No hay email de sesión'); return; }
   const btn = document.getElementById('btn-recargar-nube');
   if(btn){ btn.innerText='⏳ Cargando de la nube...'; }
-  const r = await fetch('/api/load.py?user_id='+encodeURIComponent(email));
+  const r = await fetch('/api/load.py',{headers:await authHeaders()});
   const txt = await r.text();
   let data;
   try{ data = JSON.parse(txt); }catch{ console.log(txt); alert('Error cargando nube: '+txt.slice(0,150)); if(btn){ btn.innerText='Recargar de la nube'; } return; }
@@ -2076,7 +2360,7 @@ window.setItem=function(k,v){
 let last=0,vuelo=null;window.cmdSyncMs=5000;
 function jalar(){
  if(vuelo)return vuelo;if(!currentUser||!negocioId||Date.now()-last<window.cmdSyncMs)return Promise.resolve();last=Date.now();
- vuelo=(async()=>{try{const r=await fetch('/api/load.py?user_id='+encodeURIComponent(currentUser));const j=JSON.parse(await r.text()),d=(j&&j.data)||j||{};let cambio=false;
+ vuelo=(async()=>{try{const r=await fetch('/api/load.py',{headers:await authHeaders()});const j=JSON.parse(await r.text()),d=(j&&j.data)||j||{};let cambio=false;
   ['pedidosPendientes_'+negocioId,'pedidosPendientes'].forEach(k=>{if(d[k]===undefined)return;const f=JSON.stringify(fusionar(parse(localStorage.getItem(k)),parse(d[k])));if(f!==localStorage.getItem(k)){localStorage.setItem(k,f);cambio=true;}});
   try{if(window.cmdMezclarClave){['deudas_'+negocioId,'deudas','deudasBorradas_'+negocioId,'deudasBorradas','facturas_'+negocioId,'facturas','cajaTurnos_'+negocioId,'cajaTurnos'].forEach(k=>{if(d[k]===undefined)return;const f=window.cmdMezclarClave(k,d[k]);if(f!==null&&f!==localStorage.getItem(k)){localStorage.setItem(k,f);cambio=true;}});if(cambio){try{renderClientes();}catch(e){}try{renderCalendario();}catch(e){}}}}catch(e){console.log('deudas pull',e);}
   if(cambio&&typeof renderPedidosPendientes==='function')renderPedidosPendientes();}catch(e){console.log('cmd-sync pull',e);}finally{vuelo=null;}})();
@@ -2137,106 +2421,4 @@ window.marcarDeudaBorrada=function(id){
 })();
 </script>
 <script src="/api/autoguardado"></script>
-
-<script>
-let pedidosTiendaCache=[],vistaTienda='activos';
-async function sesionPedidosTienda(){
- let token=localStorage.getItem('session_access_token')||'';
- if(!token || Number(localStorage.getItem('session_expires_at')||0)<Date.now()+60000){
-  const refresh=localStorage.getItem('session_refresh_token')||'';
-  if(!refresh)throw Error('Cierra sesión y vuelve a entrar para consultar los pedidos.');
-  const r=await fetch('/api/auth-session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refresh_token:refresh})});
-  const j=await r.json();
-  if(!r.ok||!j.ok||String(j.negocio_id)!==String(negocioId))throw Error('Vuelve a iniciar sesión para consultar los pedidos.');
-  token=j.access_token;
-  localStorage.setItem('session_access_token',token);
-  localStorage.setItem('session_refresh_token',j.refresh_token||refresh);
-  localStorage.setItem('session_expires_at',String(j.expires_at||0));
- }
- return {'Content-Type':'application/json','Authorization':'Bearer '+token};
-}
-async function peticionPedidosTienda(body){
- const r=await fetch('/api/auth?op=store-orders',{method:'POST',headers:await sesionPedidosTienda(),body:JSON.stringify(body)});
- const j=await r.json();
- if(!r.ok||!j.ok)throw Error(j.msg||'No se pudieron consultar los pedidos.');
- return j;
-}
-async function cargarPedidosTienda(){
- const el=document.getElementById('estadoPedidosTienda');if(!el)return;
- el.textContent='Consultando pedidos...';
- try{const j=await peticionPedidosTienda({action:'list'});pedidosTiendaCache=Array.isArray(j.orders)?j.orders:[];el.textContent=pedidosTiendaCache.length+' pedidos consultados';renderPedidosTienda();}
- catch(e){el.textContent=e.message;document.getElementById('listaPedidosTienda').innerHTML='';}
-}
-let diaPedidosTienda='', mesPedidosTienda=new Date(new Date().getFullYear(),new Date().getMonth(),1);
-function fechaPedidoLocal(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
-function fechaPedido(p){const d=new Date(p.created_at);if(isNaN(d))return '';const a=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);const v=k=>a.find(x=>x.type===k).value;return v('year')+'-'+v('month')+'-'+v('day');}
-function moverCalPedidos(n){mesPedidosTienda=new Date(mesPedidosTienda.getFullYear(),mesPedidosTienda.getMonth()+n,1);renderPedidosTienda();}
-function seleccionarDiaPedidos(d){diaPedidosTienda=d;if(d){const a=d.split('-').map(Number);mesPedidosTienda=new Date(a[0],a[1]-1,1);}renderPedidosTienda();}
-function pintarCalPedidos(){
- const grid=document.getElementById('diasPedidosTienda');if(!grid)return;
- const y=mesPedidosTienda.getFullYear(),m=mesPedidosTienda.getMonth();
- document.getElementById('mesPedidosTienda').textContent=mesPedidosTienda.toLocaleDateString('es-MX',{month:'long',year:'numeric'});
- grid.replaceChildren();
- for(const x of ['D','L','M','M','J','V','S']){const a=document.createElement('small');a.textContent=x;grid.appendChild(a);}
- for(let i=0;i<new Date(y,m,1).getDay();i++)grid.appendChild(document.createElement('span'));
- for(let d=1;d<=new Date(y,m+1,0).getDate();d++){
-  const f=fechaPedidoLocal(new Date(y,m,d)),b=document.createElement('button'),n=pedidosTiendaCache.filter(p=>fechaPedido(p)===f).length;
-  b.className='rounded-lg border p-1 text-xs '+(f===diaPedidosTienda?'bg-cyan-700 text-white border-cyan-800 ring-2 ring-cyan-400':n?'bg-cyan-100 text-cyan-900 border-cyan-400 font-bold':'bg-gray-50 text-gray-700');b.textContent=d+(n?' · '+n:'');b.onclick=()=>seleccionarDiaPedidos(f);grid.appendChild(b);
- }
-}
-async function compartirSeguimientoPedido(id){
- try{
-  const j=await peticionPedidosTienda({action:'tracking-link',order_id:id});
-  const url=location.origin+'/seguimiento.html?t='+encodeURIComponent(j.tracking_token);
-  const p=pedidosTiendaCache.find(x=>String(x.id)===String(id));
-  const msg='Hola'+(p&&p.cliente_nombre?' '+p.cliente_nombre:'')+', aquí puedes seguir tu pedido: '+url;
-  const tel=String(p&&p.cliente_telefono||'').replace(/\D/g,'');
-  const numero=tel.length===10?'52'+tel:tel;
-  if(numero){window.open('https://wa.me/'+numero+'?text='+encodeURIComponent(msg),'_blank');}
-  else if(navigator.share){await navigator.share({text:msg});}
-  else {await navigator.clipboard.writeText(url);alert('Enlace copiado.');}
- }catch(e){alert(e.message||'No se pudo compartir el enlace.');}
-}
-function renderPedidosTienda(){
- const el=document.getElementById('listaPedidosTienda');if(!el)return;
- const entregado=p=>String(p.estado||'').toLowerCase()==='entregado';
- const pagado=p=>String(p.estado_pago||'').toLowerCase()==='pagado';
- pintarCalPedidos();
- const arr=pedidosTiendaCache.filter(p=>(!diaPedidosTienda||fechaPedido(p)===diaPedidosTienda)&&(vistaTienda==='historial'?entregado(p):vistaTienda==='cobro'?!pagado(p):!entregado(p)));
- el.innerHTML='';
- if(!arr.length){el.textContent='No hay pedidos en esta sección.';return;}
- let dia='';
- for(const p of arr){
-  if(vistaTienda==='historial'){
-   const f=p.entregado_at||p.created_at;const d=f?new Date(f).toLocaleDateString('es-MX',{timeZone:'America/Mexico_City'}):'Sin fecha';
-   if(d!==dia){dia=d;const h=document.createElement('h4');h.className='font-bold mt-3';h.textContent=d;el.appendChild(h);}
-  }
-  const box=document.createElement('div');box.className='border rounded-xl p-3 space-y-2';
-  const t=document.createElement('b');t.textContent=(p.cliente_nombre||'Cliente')+' · #'+String(p.id||'').slice(0,8);box.appendChild(t);
-  const info=document.createElement('p');info.textContent='Estado: '+(p.estado||'recibido')+' · '+(pagado(p)?'Pagado':'Por cobrar')+' · $'+(Number(p.total)||0).toFixed(2);box.appendChild(info);
-  for(const i of (Array.isArray(p.items)?p.items:[])){const line=document.createElement('p');line.textContent=(i.nombre||'Producto')+' × '+(i.cantidad||1);box.appendChild(line);}
-  const share=document.createElement('button');share.className='bg-green-600 text-white rounded-lg p-2';share.textContent='WhatsApp · Enviar seguimiento';share.onclick=()=>compartirSeguimientoPedido(p.id);box.appendChild(share);
-  if(!entregado(p)){
-   const sel=document.createElement('select');sel.className='border rounded p-2';
-   for(const [v,l] of [['recibido','Recibido'],['preparando','Preparando'],['en_camino','En camino'],['entregado','Entregado']]){const o=document.createElement('option');o.value=v;o.textContent=l;sel.appendChild(o);}
-   sel.value=p.estado||'recibido';sel.onchange=async()=>{try{await peticionPedidosTienda({action:'update',order_id:p.id,estado:sel.value});await cargarPedidosTienda();}catch(e){alert(e.message);cargarPedidosTienda();}};box.appendChild(sel);
-  }
-  if(!pagado(p)){const b=document.createElement('button');b.className='bg-green-100 rounded p-2';b.textContent='Marcar pagado';b.onclick=async()=>{if(!confirm('¿Ya recibiste el pago completo?'))return;try{await peticionPedidosTienda({action:'mark-paid',order_id:p.id});await cargarPedidosTienda();}catch(e){alert(e.message);}};box.appendChild(b);}
-  el.appendChild(box);
- }
-}
-async function cargarFinanzasTienda(){
- const el=document.getElementById('finPedidosTienda');if(!el)return;
- el.textContent='Consultando pedidos...';
- try{const j=await peticionPedidosTienda({action:'list'});pedidosTiendaCache=Array.isArray(j.orders)?j.orders:[];pintarFinPedidos(fechaSel);}
- catch(e){el.textContent=e.message;}
-}
-function pintarFinPedidos(fecha){
- const el=document.getElementById('finPedidosTienda');if(!el)return;
- const arr=pedidosTiendaCache.filter(p=>fechaPedido(p)===fecha);
- el.replaceChildren();const paid=arr.filter(p=>String(p.estado_pago).toLowerCase()==='pagado');
- const h=document.createElement('p');h.className='font-bold';h.textContent=fecha+' · '+arr.length+' pedidos · Pagado $'+paid.reduce((a,p)=>a+(Number(p.total)||0),0).toFixed(2);el.appendChild(h);
- for(const p of arr){const line=document.createElement('p');line.className='text-xs border-t py-1';line.textContent=(p.cliente_nombre||'Cliente')+' · $'+(Number(p.total)||0).toFixed(2)+' · '+(p.estado_pago==='pagado'?'Pagado':'Por cobrar');el.appendChild(line);}
-}
-</script>
 </body></html>
