@@ -184,7 +184,7 @@ img { max-width: 100%; }
  <div class="flex justify-between items-center gap-2"><div><h3 class="font-black text-[16px]">🛍️ Pedidos de tienda en línea</h3><p class="text-[10px] text-gray-500">Pedidos guardados en la nube, sin duplicarlos como ventas cobradas.</p></div><button onclick="cargarPedidosTienda()" class="bg-cyan-50 rounded-xl px-3 py-2 text-[11px] font-bold">↻ Actualizar</button></div>
  <div id="estadoPedidosTienda" class="mt-3 text-[11px] text-gray-500">Cargando pedidos...</div>
  <div id="filtrosPedidosTienda" class="grid grid-cols-3 gap-2 mt-3"><button type="button" data-vista-pedidos="activos" onclick="cambiarVistaPedidosTienda(&quot;activos&quot;)" class="rounded-xl border px-2 py-2 text-[10px] font-black bg-cyan-700 text-white">Activos</button><button type="button" data-vista-pedidos="historial" onclick="cambiarVistaPedidosTienda(&quot;historial&quot;)" class="rounded-xl border px-2 py-2 text-[10px] font-black bg-gray-50 text-gray-700">Historial</button><button type="button" data-vista-pedidos="cobro" onclick="cambiarVistaPedidosTienda(&quot;cobro&quot;)" class="rounded-xl border px-2 py-2 text-[10px] font-black bg-gray-50 text-gray-700">Por cobrar</button></div>
- <div id="calendarioHistorialTienda" class="hidden mt-3 rounded-xl border border-cyan-200 bg-cyan-50 p-3"><label for="fechaHistorialTienda" class="block text-[12px] font-bold">📅 Fecha del historial</label><div class="flex gap-2 mt-1"><input id="fechaHistorialTienda" type="date" class="min-w-0 flex-1 rounded-lg border bg-white p-2 text-[12px]" onchange="renderPedidosTienda()"><button type="button" class="rounded-lg bg-white border px-3 text-[11px] font-bold" onclick="document.getElementById('fechaHistorialTienda').value='';renderPedidosTienda()">Todas</button></div></div>
+ <div id="calendarioHistorialTienda" class="hidden mt-3 rounded-xl border border-cyan-200 bg-cyan-50 p-3"><div class="flex items-center justify-between gap-2"><button type="button" class="rounded-lg bg-white border px-3 py-2 font-bold" onclick="moverMesCalendarioHistorialTienda(-1)">‹</button><b id="tituloCalendarioHistorialTienda" class="text-[12px] capitalize"></b><button type="button" class="rounded-lg bg-white border px-3 py-2 font-bold" onclick="moverMesCalendarioHistorialTienda(1)">›</button></div><div class="grid grid-cols-7 gap-1 mt-3 text-center text-[9px] font-bold text-gray-500"><span>Dom</span><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span></div><div id="diasCalendarioHistorialTienda" class="grid grid-cols-7 gap-1 mt-1"></div><div class="flex flex-wrap items-center justify-between gap-2 mt-3"><span class="text-[10px] text-gray-600">🟨 Días resaltados muestran la cantidad de pedidos</span><button type="button" class="rounded-lg bg-white border px-3 py-2 text-[10px] font-bold" onclick="seleccionarFechaHistorialTienda('')">Todas las fechas</button></div><input id="fechaHistorialTienda" type="hidden" value=""></div>
  <div id="listaPedidosTienda" class="mt-3 space-y-3"></div>
 </div>
 <div class="bg-white rounded-[20px] p-3 shadow-sm mb-3"><div class="flex justify-between items-center"><h3 class="font-black text-[13px]">Categorías <button type="button" class="mn-help" aria-label="Ayuda sobre categorías" title="Las categorías sirven para organizar y encontrar productos más rápido." onclick="alert('Categorías: agrupa productos similares para encontrarlos más rápido durante una venta.')">i</button></h3><button onclick="document.getElementById('boxNuevaCat').classList.toggle('hidden')" class="text-[10px] bg-black text-white px-3 py-1 rounded-full">+ Nueva</button></div><p class="text-[9px] text-gray-500 mt-1">Toca ✏️ en una categoría para cambiarle el nombre.</p><div id="filtrosCats" class="flex gap-2 mt-3 overflow-x-auto pb-2"></div>
@@ -998,6 +998,32 @@ async function cargarPedidosTienda(){
   renderPedidosTienda();
  }catch(e){estado.textContent='No se pudieron cargar los pedidos: '+(e.message||e);lista.innerHTML='';}
 }
+let mesCalendarioHistorialTienda='';
+function moverMesCalendarioHistorialTienda(delta){
+ const actual=mesCalendarioHistorialTienda||new Date().toISOString().slice(0,7);
+ const partes=actual.split('-').map(Number),d=new Date(partes[0],partes[1]-1+delta,1);
+ mesCalendarioHistorialTienda=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+ renderPedidosTienda();
+}
+function seleccionarFechaHistorialTienda(fecha){
+ const input=document.getElementById('fechaHistorialTienda');if(input)input.value=fecha;
+ if(fecha)mesCalendarioHistorialTienda=fecha.slice(0,7);
+ renderPedidosTienda();
+}
+function renderCalendarioHistorialTienda(historial,diaPedido,fechaElegida){
+ const dias=document.getElementById('diasCalendarioHistorialTienda'),titulo=document.getElementById('tituloCalendarioHistorialTienda');if(!dias||!titulo)return;
+ if(!mesCalendarioHistorialTienda)mesCalendarioHistorialTienda=(fechaElegida||new Date().toISOString().slice(0,10)).slice(0,7);
+ const partes=mesCalendarioHistorialTienda.split('-').map(Number),year=partes[0],month=partes[1],primero=new Date(year,month-1,1),total=new Date(year,month,0).getDate();
+ titulo.textContent=primero.toLocaleDateString('es-MX',{month:'long',year:'numeric'});
+ const conteo={};historial.forEach(p=>{const dia=diaPedido(p);if(dia!=='Sin fecha'&&dia.slice(0,7)===mesCalendarioHistorialTienda)conteo[dia]=(conteo[dia]||0)+1;});
+ const celdas=Array(primero.getDay()).fill('<span></span>');
+ for(let n=1;n<=total;n++){
+  const fecha=year+'-'+String(month).padStart(2,'0')+'-'+String(n).padStart(2,'0'),cantidad=conteo[fecha]||0,seleccionada=fecha===fechaElegida;
+  const estilo=seleccionada?'bg-cyan-800 text-white border-cyan-900':cantidad?'bg-amber-200 text-amber-950 border-amber-400 font-black':'bg-white text-gray-700 border-gray-100';
+  celdas.push('<button type="button" onclick="seleccionarFechaHistorialTienda(\\''+fecha+'\\')" class="min-h-[43px] rounded-lg border flex flex-col items-center justify-center '+estilo+'"><span class="text-[11px]">'+n+'</span>'+(cantidad?'<span class="text-[9px] font-black">'+cantidad+'</span>':'')+'</button>');
+ }
+ dias.innerHTML=celdas.join('');
+}
 function cambiarVistaPedidosTienda(vista){if(['activos','historial','cobro'].includes(vista)){vistaPedidosTienda=vista;renderPedidosTienda();}}
 function renderPedidosTienda(){
  const el=document.getElementById('listaPedidosTienda');if(!el)return;
@@ -1010,6 +1036,7 @@ function renderPedidosTienda(){
  if(calendario)calendario.classList.toggle('hidden',vistaPedidosTienda!=='historial');
  const diaPedido=p=>{const fecha=p.entregado_at||p.created_at;if(!fecha)return 'Sin fecha';const d=new Date(fecha);return Number.isNaN(d.getTime())?'Sin fecha':d.toLocaleDateString('sv-SE',{timeZone:'America/Mexico_City',year:'numeric',month:'2-digit',day:'2-digit'});};
  const fechaElegida=fechaInput?fechaInput.value:'';
+ if(vistaPedidosTienda==='historial')renderCalendarioHistorialTienda(historial,diaPedido,fechaElegida);
  const pedidosVisibles=vistaPedidosTienda==='historial'?(fechaElegida?historial.filter(p=>diaPedido(p)===fechaElegida):historial):(vistaPedidosTienda==='cobro'?porCobrar:activos);
  if(!pedidosVisibles.length){el.innerHTML='<div class="text-center text-gray-400 text-[12px] py-6">'+(vistaPedidosTienda==='activos'?'No hay pedidos que necesiten atención.':vistaPedidosTienda==='historial'?(fechaElegida?'No hay pedidos entregados en esta fecha.':'Todavía no hay pedidos entregados.'):'No hay pedidos pendientes de cobro.')+'</div>';return;}
  const dinero=n=>'$'+(Number(n)||0).toFixed(2);
