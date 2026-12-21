@@ -136,10 +136,11 @@ class handler(BaseHTTPRequestHandler):
                     continue
 
                 candidates = []
-                if d.get(wanted) is not None:
-                    candidates.append(d.get(wanted))
+                # La lista específica del negocio prevalece sobre la copia general.
                 if d.get('productosV2') is not None:
                     candidates.append(d.get('productosV2'))
+                if d.get(wanted) is not None:
+                    candidates.append(d.get(wanted))
 
                 for raw in candidates:
                     if isinstance(raw, str):
