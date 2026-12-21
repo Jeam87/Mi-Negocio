@@ -1082,7 +1082,13 @@ async function generarSeguimientoPedido(id){
   await cargarPedidosTienda();
  }catch(e){alert(e.message||'No se pudo generar el enlace.');}
 }
-// Resumen independiente: consulta los pedidos originales, sin crear ventas duplicadas.
+// Finanzas de tienda: proyección de pedidos pagados, sin duplicar movimientos locales.
+let pedidosPagadosFinanzas=[];
+function movimientosFinanzas(){
+ const base=getFacts();
+ const ids=new Set(base.map(f=>String(f.storeOrderId||'')));
+ return base.concat(pedidosPagadosFinanzas.filter(p=>!ids.has(String(p.storeOrderId))).map(p=>({...p})));
+}
 async function cargarResumenFinanzasTienda(){
  const el=document.getElementById('resumenFinanzasTienda');if(!el)return;
  el.textContent='Consultando tienda en línea…';
@@ -1091,11 +1097,17 @@ async function cargarResumenFinanzasTienda(){
   const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudo consultar la tienda.');
   const pedidos=Array.isArray(j.orders)?j.orders:[];
   const pagados=pedidos.filter(p=>String(p.estado_pago||'').toLowerCase()==='pagado');
+  pedidosPagadosFinanzas=pagados.filter(p=>p.id&&Number.isFinite(Number(p.total))&&Number(p.total)>0&&p.created_at).map(p=>{
+   const d=new Date(p.created_at);if(Number.isNaN(d.getTime()))return null;
+   const fecha=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+   return {id:'tienda-'+p.id,storeOrderId:String(p.id),concepto:'Venta tienda en línea #'+String(p.id).slice(0,8),monto:Number(p.total),fecha,fechaHora:d.toLocaleString('es-MX'),tipo:'entrada',metodoPago:String(p.metodo_pago||'').toLowerCase()==='efectivo'?'Efectivo':'Tarjeta'};
+  }).filter(Boolean);
+  renderCalendario();
   const pendientes=pedidos.filter(p=>String(p.estado_pago||'').toLowerCase()!=='pagado');
   const suma=lista=>lista.reduce((a,p)=>a+(Number(p.total)||0),0);
   const dinero=n=>'$'+n.toFixed(2);
-  el.textContent='Tienda en línea (últimos '+pedidos.length+' pedidos): pagados '+dinero(suma(pagados))+' · pendientes '+dinero(suma(pendientes))+'. Resumen separado de las ventas.';
- }catch(e){el.textContent='No se pudo consultar la tienda: '+(e.message||e);}
+  el.textContent='Tienda en línea (últimos '+pedidos.length+' pedidos): pagados '+dinero(suma(pagados))+' · pendientes '+dinero(suma(pendientes))+'. Los pagados se incluyen en las entradas de Finanzas por fecha del pedido.';
+ }catch(e){pedidosPagadosFinanzas=[];renderCalendario();el.textContent='No se pudo consultar la tienda: '+(e.message||e);}
 }
 async function actualizarEstadoPedidoTienda(id,estado){
  try{
@@ -1114,6 +1126,7 @@ async function marcarPedidoPagado(id){
   if(!r.ok||!j.ok)throw new Error(j.msg||'No se pudo registrar el pago.');
   const p=pedidosTiendaCache.find(x=>String(x.id)===String(id));if(p)p.estado_pago='pagado';
   renderPedidosTienda();
+  cargarResumenFinanzasTienda();
  }catch(e){alert(e.message||e);cargarPedidosTienda();}
 }
 
@@ -2084,8 +2097,8 @@ function enviarCierreWhatsApp(){ let c=ultimoCierre; if(!c) return; let texto=`C
 function setVistaCal(v){ vistaCal=v; renderCalendario(); }
 function moverCal(dir){ fechaVista.setMonth(fechaVista.getMonth()+dir); renderCalendario(); }
 function seleccionarDia(f){ fechaSel=f; renderCalendario(); }
-function renderCalendario(){ let facts=getFacts(); let y=fechaVista.getFullYear(), m=fechaVista.getMonth(); document.getElementById('calTitulo').innerText=fechaVista.toLocaleDateString('es-MX',{month:'long',year:'numeric'}); let primerDia=new Date(y,m,1).getDay(); let diasMes=new Date(y,m+1,0).getDate(); let html='<div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-gray-400"><div>D</div><div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div></div><div class="grid grid-cols-7 gap-1 mt-2">'; for(let i=0;i<primerDia;i++) html+='<div></div>'; for(let d=1;d<=diasMes;d++){ let fechaStr=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; let diaFacts=facts.filter(f=>f.fecha==fechaStr); let ent=diaFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0); let esSel=fechaStr==fechaSel; html+=`<button onclick="seleccionarDia('${fechaStr}')" class="aspect-square rounded-xl p-1 flex flex-col items-center justify-center border-2 ${esSel?'bg-black text-white':'bg-gray-50'}"><span class="font-black text-[13px]">${d}</span>${diaFacts.length? `<span class="text-[8px] text-green-600">$${ent.toFixed(2)}</span>`:''}</button>`; } html+='</div>'; document.getElementById('calGrid').innerHTML=html; let mesFacts=facts.filter(f=>{ let fd=new Date(f.fecha+'T12:00:00'); return fd.getMonth()==m && fd.getFullYear()==y; }); document.getElementById('fin-balance').innerText='$'+(mesFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0)-mesFacts.filter(f=>f.tipo=='salida').reduce((s,f)=>s+f.monto,0)).toFixed(2); document.getElementById('fin-entradas').innerText='$'+mesFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-salidas').innerText='$'+mesFacts.filter(f=>f.tipo=='salida').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-efectivo').innerText='$'+mesFacts.filter(f=>f.tipo=='entrada' && (f.metodoPago||'Efectivo')=='Efectivo').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-tarjeta').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Tarjeta').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-transf').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Transferencia').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-fiado').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Fiado').reduce((s,f)=>s+f.monto,0).toFixed(2); let ventasProd={}; mesFacts.filter(f=>f.tipo=='entrada').forEach(f=>{ let match=(f.concepto.match(/Venta: (.*?)(\\||$)/)||[])[1]; if(match){ ventasProd[match]=(ventasProd[match]||0)+1; } }); let topProd=Object.entries(ventasProd).sort((a,b)=>b[1]-a[1]).slice(0,3); let topEl=document.getElementById('topProductos'); if(topEl) topEl.innerHTML=topProd.length? '<b>🔥 Más vendidos:</b><br>'+topProd.map(p=>`${p[0]} (${p[1]})`).join(' • ') : 'Sin ventas aún'; renderDesgloseDia(fechaSel); }
-function renderDesgloseDia(fechaStr){ let facts=getFacts().filter(f=>f.fecha==fechaStr); document.getElementById('fechaSelLabel').innerText=fechaStr; document.getElementById('flu-lista').innerHTML=facts.slice().reverse().map(f=>`<div class="flex justify-between p-3 bg-gray-50 rounded-xl border"><div><b class="text-[12px]">${f.concepto}</b><br><span class="text-[10px] text-gray-500">${f.fechaHora}</span></div><span class="${f.tipo=='entrada'?'text-green-600':'text-red-500'} font-black">$${f.monto.toFixed(2)}</span></div>`).join('')||'<p class="text-center text-gray-400">Sin movimientos</p>'; }
+function renderCalendario(){ let facts=movimientosFinanzas(); let y=fechaVista.getFullYear(), m=fechaVista.getMonth(); document.getElementById('calTitulo').innerText=fechaVista.toLocaleDateString('es-MX',{month:'long',year:'numeric'}); let primerDia=new Date(y,m,1).getDay(); let diasMes=new Date(y,m+1,0).getDate(); let html='<div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-gray-400"><div>D</div><div>L</div><div>M</div><div>M</div><div>J</div><div>V</div><div>S</div></div><div class="grid grid-cols-7 gap-1 mt-2">'; for(let i=0;i<primerDia;i++) html+='<div></div>'; for(let d=1;d<=diasMes;d++){ let fechaStr=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`; let diaFacts=facts.filter(f=>f.fecha==fechaStr); let ent=diaFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0); let esSel=fechaStr==fechaSel; html+=`<button onclick="seleccionarDia('${fechaStr}')" class="aspect-square rounded-xl p-1 flex flex-col items-center justify-center border-2 ${esSel?'bg-black text-white':'bg-gray-50'}"><span class="font-black text-[13px]">${d}</span>${diaFacts.length? `<span class="text-[8px] text-green-600">$${ent.toFixed(2)}</span>`:''}</button>`; } html+='</div>'; document.getElementById('calGrid').innerHTML=html; let mesFacts=facts.filter(f=>{ let fd=new Date(f.fecha+'T12:00:00'); return fd.getMonth()==m && fd.getFullYear()==y; }); document.getElementById('fin-balance').innerText='$'+(mesFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0)-mesFacts.filter(f=>f.tipo=='salida').reduce((s,f)=>s+f.monto,0)).toFixed(2); document.getElementById('fin-entradas').innerText='$'+mesFacts.filter(f=>f.tipo=='entrada').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-salidas').innerText='$'+mesFacts.filter(f=>f.tipo=='salida').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-efectivo').innerText='$'+mesFacts.filter(f=>f.tipo=='entrada' && (f.metodoPago||'Efectivo')=='Efectivo').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-tarjeta').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Tarjeta').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-transf').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Transferencia').reduce((s,f)=>s+f.monto,0).toFixed(2); document.getElementById('fin-fiado').innerText='$'+mesFacts.filter(f=>f.metodoPago=='Fiado').reduce((s,f)=>s+f.monto,0).toFixed(2); let ventasProd={}; mesFacts.filter(f=>f.tipo=='entrada').forEach(f=>{ let match=(f.concepto.match(/Venta: (.*?)(\\||$)/)||[])[1]; if(match){ ventasProd[match]=(ventasProd[match]||0)+1; } }); let topProd=Object.entries(ventasProd).sort((a,b)=>b[1]-a[1]).slice(0,3); let topEl=document.getElementById('topProductos'); if(topEl) topEl.innerHTML=topProd.length? '<b>🔥 Más vendidos:</b><br>'+topProd.map(p=>`${p[0]} (${p[1]})`).join(' • ') : 'Sin ventas aún'; renderDesgloseDia(fechaSel); }
+function renderDesgloseDia(fechaStr){ let facts=movimientosFinanzas().filter(f=>f.fecha==fechaStr); document.getElementById('fechaSelLabel').innerText=fechaStr; document.getElementById('flu-lista').innerHTML=facts.slice().reverse().map(f=>`<div class="flex justify-between p-3 bg-gray-50 rounded-xl border"><div><b class="text-[12px]">${f.concepto}</b><br><span class="text-[10px] text-gray-500">${f.fechaHora}</span></div><span class="${f.tipo=='entrada'?'text-green-600':'text-red-500'} font-black">$${f.monto.toFixed(2)}</span></div>`).join('')||'<p class="text-center text-gray-400">Sin movimientos</p>'; }
 function actualizarClienteTicket(){ let sel=document.getElementById('selCliente'); if(!sel) return; let opt=sel.options[sel.selectedIndex]; let nombre=opt? (opt.getAttribute('data-nombre')||opt.text) : 'Mostrador'; let el=document.getElementById('cobroClienteNombre'); if(el) el.innerText=nombre; }
 
   // === PARCHE NUBE - NO BORRA NADA, SOLO AGREGA ===
