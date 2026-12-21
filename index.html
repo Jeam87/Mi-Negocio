@@ -1198,6 +1198,7 @@ function setCrear(v){
   calc();
  }
  if(v=='producto' &&!editId){
+  document.getElementById('stockProd').value='';
   document.getElementById('basesSel').innerHTML='';
   document.getElementById('nombreProd').value='';
   let d=document.getElementById('descripcionProd'); if(d) d.value='';
@@ -2072,6 +2073,17 @@ async function confirmarCobro(tipo){
   const ventasDetalle=JSON.parse(localStorage.getItem('ventasDetalle_'+negocioId)||localStorage.getItem('ventasDetalle')||'[]');
   ventasDetalle.push({id:facturaId||('credito-'+Date.now()),fecha:fechaSolo,fechaHora:fechaStr,total,metodoPago:metodo,clienteNombre,turnoId:turnoIdActual,personas:Math.max(1,Number(document.getElementById('ventaPersonas')?.value)||1),estadoPago:(metodo==='Fiado'||metodo==='Apartado')?'pendiente':'pagado',items:itemsDetalle});
   setItem('ventasDetalle',ventasDetalle);
+  // La venta física no se bloquea por stock. Solo reduce el disponible en línea.
+  const catalogoStock=getProd();
+  let cambioStock=false;
+  carrito.forEach(c=>{
+    const p=catalogoStock.find(x=>String(x.id)===String(c.id));
+    if(!p || p.stock===null || p.stock===undefined || p.stock==='')return;
+    const disponible=Number(p.stock), cantidad=Number(c.qty)||1;
+    if(!Number.isFinite(disponible))return;
+    p.stock=Math.max(0,Math.floor(disponible-cantidad)); cambioStock=true;
+  });
+  if(cambioStock)setItem('productosV2',catalogoStock);
   if(presupuestoCobroId){let ps=getPresupuestos(),bp=ps.find(x=>String(x.id)===String(presupuestoCobroId));if(bp){bp.status='pagado';bp.pagadoEn=fechaStr;bp.metodoPago=metodo;bp.facturaId=facturaId;setItem('presupuestos',ps);}presupuestoCobroId=null;}
   if(pedidoPendienteCobroId){completarPedidoPendiente(pedidoPendienteCobroId,metodo,facturaId);pedidoPendienteCobroId=null;}
   let entregaProgramada=false;
