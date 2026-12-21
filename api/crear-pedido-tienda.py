@@ -194,6 +194,7 @@ def calcular_consumo_inventario(data,items,nid):
 def preparar_items(received,products):
     if not isinstance(received,list) or not received: raise RuntimeError("El carrito está vacío.")
     mp={str(p["id"]):p for p in products}; out=[]; total=0.0
+    cantidades={}
     for it in received:
         if not isinstance(it,dict): raise RuntimeError("Hay un producto inválido.")
         pid=str(it.get("product_id","")).strip()
@@ -202,11 +203,12 @@ def preparar_items(received,products):
         if not pid or qty<=0: raise RuntimeError("Producto o cantidad inválida.")
         p=mp.get(pid)
         if not p: raise RuntimeError("Producto no válido.")
+        cantidades[pid]=cantidades.get(pid,0)+qty
         stock=p.get("stock")
         if stock is not None and stock!="":
             try: s=int(stock)
             except Exception: s=0
-            if s<qty: raise RuntimeError("No hay suficientes unidades de "+str(p.get("name","producto"))+".")
+            if s<cantidades[pid]: raise RuntimeError("No hay suficientes unidades de "+str(p.get("name","producto"))+".")
         try: price=float(p.get("price",0) or 0)
         except Exception: price=0
         if price<=0: raise RuntimeError("El producto "+str(p.get("name","producto"))+" no tiene un precio válido.")
